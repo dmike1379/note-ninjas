@@ -934,12 +934,46 @@ function paintPicker(){
   $('stInfo').textContent = save.stPlayers !== '1' ? `${save.stPlayers} players pass the song around, on piano` : `${sl.length} to learn · ${sd} done`;
   document.querySelectorAll('[data-set]').forEach(g => g.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.v === save[g.dataset.set])));
 }
+/* endless loop: the cards never move in the page, only their flex order turns, so there is always a neighbor on both sides */
+let touring = 0, trackTouch = false, settleT = 0;
+const cardN = () => $('track').children.length;
+const cardX = i => $('track').children[i].offsetLeft - $('track').offsetLeft - 16;
+function arrange(first){ const n = cardN(); [...$('track').children].forEach((c, k) => c.style.order = (k - first + n) % n); }
+function center(i){ const t = $('track'), n = cardN(); t.style.scrollSnapType = 'none'; arrange((i - 2 + n) % n); t.scrollTo({left: cardX(i), behavior:'instant'}); void t.offsetWidth; t.style.scrollSnapType = ''; }
+function nearCard(){ const x = $('track').scrollLeft, n = cardN(); let b = 0; for(let k=1;k<n;k++) if(Math.abs(cardX(k) - x) < Math.abs(cardX(b) - x)) b = k; return b; }
+let glide = 0, glideTo = 0;
+function stopGlide(){ if(!glide) return; cancelAnimationFrame(glide); glide = 0; center(glideTo); setActive(glideTo); }
 function goCard(i, smooth=true){
-  const cards = $('track').children; i = Math.max(0, Math.min(cards.length-1, i));
-  $('track').scrollTo({left: cards[i].offsetLeft - $('track').offsetLeft - 16, behavior: smooth ? 'smooth' : 'auto'});
+  stopTour(); stopGlide(); const t = $('track'), n = cardN(); i = ((i % n) + n) % n;
+  if(!smooth || matchMedia('(prefers-reduced-motion:reduce)').matches){ center(i); if(smooth) setActive(i); return; }
+  center(Math.max(0, activeCard)); t.style.scrollSnapType = 'none'; glideTo = i;
+  const from = t.scrollLeft, to = cardX(i), t0 = performance.now();
+  const step = now => { const u = Math.min(1, Math.max(0, (now - t0) / 320)); t.scrollTo({left: from + (to - from) * (1 - (1-u)*(1-u)), behavior:'instant'}); if(u < 1) glide = requestAnimationFrame(step); else stopGlide(); };
+  glide = requestAnimationFrame(step);
+}
+function settle(){
+  clearTimeout(settleT);
+  settleT = setTimeout(() => { if(touring || glide || trackTouch || $('picker').hidden) return; const i = nearCard(); setActive(i); center(i); }, 160);
+}
+/* after the splash: start on the far right and glide past every game, ending on the last one played */
+function stopTour(){ if(!touring) return; cancelAnimationFrame(touring); touring = 0; $('track').style.scrollSnapType = ''; }
+function tour(end){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const t = $('track'), n = cardN(); stopTour(); arrange(end); t.style.scrollSnapType = 'none';
+  const from = cardX((end + n - 1) % n), to = cardX(end), ms = 2600; let t0 = 0;
+  t.scrollTo({left: from, behavior:'instant'});
+  stopGlide();
+  const step = now => {
+    t0 = t0 || now + 350; const u = Math.min(1, Math.max(0, (now - t0) / ms)), e = u < .5 ? 2*u*u : 1 - (2 - 2*u)*(2 - 2*u)/2;
+    t.scrollTo({left: from + (to - from) * e, behavior:'instant'});
+    [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === nearCard()));
+    if(u < 1 && !$('picker').hidden) touring = requestAnimationFrame(step);
+    else { touring = 0; t.style.scrollSnapType = ''; if(!$('picker').hidden) center(end); activeCard = -1; setActive(end); }
+  };
+  touring = requestAnimationFrame(step);
 }
 function setActive(i){
-  if(i === activeCard) return;
+  if(touring || glide || i === activeCard) return;
   activeCard = i; save.card = i; persist();
   [...$('track').children].forEach((c,k) => c.classList.toggle('on', k === i));
   [...$('dots').children].forEach((d,k) => d.classList.toggle('on', k === i));
@@ -2148,7 +2182,7 @@ async function letsGo(){
   const b = $('letsgo'); if(b.disabled) return; b.disabled = true; b.textContent = 'Loading…';
   try { await initAudio(); } catch(e) { b.disabled = false; b.textContent = 'Sound failed, tap to retry'; return; }
   b.disabled = false; b.textContent = "Let's go!";
-  stungCard = -1; activeCard = -1; show('picker'); setActive(save.card);
+  stungCard = -1; activeCard = -1; show('picker'); const c = save.card; setActive(c); tour(c);
 }
 
 function start(data){
@@ -2199,9 +2233,14 @@ function start(data){
     const n = save[g + 'Players']; if(+n > 1) return startHot(g, n);
     if(g === 'pq') startPq(); else if(g === 'sm') startSm(); else if(g === 'st') startSt(); else if(save.edPlayers === 'vs') startDuel(); else startEdSolo();
   });
-  $('prev').addEventListener('click', () => goCard(activeCard-1));
-  $('next').addEventListener('click', () => goCard(activeCard+1));
-  document.addEventListener('keydown', e => { if($('picker').hidden || !$('over').hidden || (e.target.matches && e.target.matches('input'))) return; if(e.key === 'ArrowLeft') goCard(activeCard-1); if(e.key === 'ArrowRight') goCard(activeCard+1); });
+  $('prev').addEventListener('click', () => { stopTour(); stopGlide(); goCard(activeCard-1); });
+  $('next').addEventListener('click', () => { stopTour(); stopGlide(); goCard(activeCard+1); });
+  document.addEventListener('keydown', e => { if($('picker').hidden || !$('over').hidden || (e.target.matches && e.target.matches('input'))) return; if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); stopTour(); stopGlide(); if(e.key === 'ArrowLeft') goCard(activeCard-1); if(e.key === 'ArrowRight') goCard(activeCard+1); });
+  const tk = $('track');
+  tk.addEventListener('scroll', settle, {passive:true});
+  ['touchstart','pointerdown','wheel'].forEach(ev => tk.addEventListener(ev, () => { stopGlide(); if(touring){ const i = nearCard(); stopTour(); center(i); activeCard = -1; setActive(i); } }, {passive:true}));
+  tk.addEventListener('touchstart', () => trackTouch = true, {passive:true});
+  ['touchend','touchcancel'].forEach(ev => tk.addEventListener(ev, e => { trackTouch = e.touches.length > 0; settle(); }, {passive:true}));
   const io = new IntersectionObserver(es => es.forEach(en => { if(en.isIntersecting) setActive([...$('track').children].indexOf(en.target)); }), {root:$('track'), threshold:.6});
   [...$('track').children].forEach(c => io.observe(c));
   document.querySelectorAll('.home').forEach(b => b.addEventListener('click', () => { sm = null; duel = null; show('picker'); }));

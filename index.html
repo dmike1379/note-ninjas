@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Note Ninjas</title>
 <meta name="theme-color" content="#0d3b2e">
+<meta name="description" content="Ear-training game for kids">
+<meta property="og:title" content="Note Ninjas">
+<meta property="og:description" content="Ear-training game for kids. Play it free in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dmike1379.github.io/note-ninjas/">
+<meta property="og:image" content="https://dmike1379.github.io/note-ninjas/icon-512.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -204,6 +210,15 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #instNo{width:36px;height:36px;border-radius:50%;background:var(--line);color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:calc(36vh + 40px);transform:translateX(-50%);z-index:4;background:var(--bg2);border:2px solid var(--dim);border-radius:18px;padding:10px 16px;font-weight:800;white-space:nowrap}
 .toast[hidden]{display:none}
+body:has(#instBar:not([hidden])) #title{padding-bottom:84px}#title{cursor:pointer}#title .go{flex:none}
+[data-set$=Players] .chip{padding:0 14px}
+#net.tinted{box-shadow:inset 0 0 0 6px var(--pc);border-radius:18px}
+#net .tag.turn,#lobby .tag.turn{background:var(--pc);color:#14121f;border-color:#fff}#net .tag.out{opacity:.45;text-decoration:line-through}
+body.tint{background:color-mix(in srgb,var(--tc) 55%,var(--bg))}body.tint #scene{opacity:.2}
+body.tint #netSay{background:var(--bg2);color:var(--ink);border-radius:16px;padding:8px 14px}
+.tsplash{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;background:var(--tc);color:#14121f;padding:24px;pointer-events:none}.tsplash[hidden],#netNotes[hidden],#lobSongRow[hidden]{display:none}
+.tsplash b{font:400 clamp(44px,15vw,110px)/1 Bungee,Impact,sans-serif}.tsplash span{font-size:24px;font-weight:800}
+#netNotes{margin-bottom:8px}#lobSong{font:inherit;min-height:44px;max-width:70%;border-radius:14px;padding:0 10px;background:var(--bg2);color:var(--ink);border:2px solid var(--line)}
 /* answer pads */
 .pk.press{background:#fff3c4!important}.pk.right{background:var(--good)!important}.pk.wrong{background:var(--bad)!important}
 .bk{position:absolute;top:6px;width:7%;height:58%;background:var(--keyink);border-radius:0 0 8px 8px;box-shadow:inset 0 -6px 0 #000;z-index:2;color:#fff;font:400 11px Bungee,sans-serif;display:flex;align-items:flex-end;justify-content:center;padding:0 0 8px}
@@ -297,18 +312,14 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
     <h1 class="logo">Note Ninjas</h1>
     <p class="sub">Train your ears, little ninja</p>
     <div class="hero"><svg viewBox="0 0 200 230" role="img" aria-label="Ninja mascot"><use href="#ninja"/></svg></div>
-    <div class="panel">
-      <div class="row"><span class="lab">Who's training?</span>
-        <div class="chips" id="who"><button class="chip" data-p="Red Ninja">Red Ninja</button><button class="chip" data-p="Blue Ninja">Blue Ninja</button></div></div>
-      <button class="go" id="letsgo">Let's go</button>
-    </div>
+    <button class="go" id="letsgo">Let's go!</button>
     <p class="credit">No sound? Turn the volume up and the silent switch off.<br>Instrument sounds: FluidR3 GM by Frank Wen, <a href="https://creativecommons.org/licenses/by/3.0/us/">CC BY 3.0</a></p>
   </section>
 
   <section class="screen" id="picker" hidden>
     <div class="ptop">
-      <button class="who" id="whoBtn" aria-label="Change player"><i id="whoInit">R</i><span id="whoName">Red Ninja</span></button>
       <span class="ptitle">Pick a game</span>
+      <button class="round" id="shareBtn" aria-label="Share Note Ninjas"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8"/></svg></button>
       <button class="round" id="skinBtn" aria-label="Skins and colors"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-1 2-2 0-1.5-1.2-1.6-1.2-2.8 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.2-4-7.5-9-7.5z" fill="currentColor"/><circle cx="7.5" cy="11" r="1.6" fill="#ff4f7b"/><circle cx="10.5" cy="7" r="1.6" fill="#ffcc33"/><circle cx="15" cy="7.5" r="1.6" fill="#5fe39a"/></svg></button>
       <button class="round" id="midiBtn" aria-label="Connect a music keyboard" hidden>🎹</button>
       <button class="round" id="mute" aria-label="Music on or off"></button>
@@ -328,6 +339,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
         <h2 class="gname">Pitch Quest</h2>
         <p class="gtag">Hear a note. Find the key.</p>
         <div class="opts">
+          <div class="row"><span class="lab">Players</span><div class="chips" data-set="pqPlayers"><button class="chip" data-v="1">1</button><button class="chip" data-v="2">2</button><button class="chip" data-v="3">3</button><button class="chip" data-v="4">4</button></div></div>
           <div class="row"><span class="lab">Level</span><div class="stepper"><button data-step="pq" data-d="-1" aria-label="Level down">‹</button><output id="pqLv">Level 1</output><button data-step="pq" data-d="1" aria-label="Level up">›</button></div></div>
           <div class="row"><span class="lab">Pad</span><div class="chips" id="padChips"><button class="chip" data-v="piano">Piano</button><button class="chip" data-v="trumpet">Trumpet</button><button class="chip" data-v="staff">Staff</button><button class="chip" data-v="violin">Violin</button><button class="chip" data-v="guitar">Guitar</button><button class="chip" data-v="ukulele">Uke</button><button class="chip" data-v="cello">Cello</button></div></div>
           <p class="best" id="pqInfo"></p>
@@ -344,7 +356,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
         <h2 class="gname">Shadow Match</h2>
         <p class="gtag">Flip cards. Match the sounds.</p>
         <div class="opts">
-          <div class="row"><span class="lab">Players</span><div class="chips" data-set="smPlayers"><button class="chip" data-v="1">1</button><button class="chip" data-v="2">2</button></div></div>
+          <div class="row"><span class="lab">Players</span><div class="chips" data-set="smPlayers"><button class="chip" data-v="1">1</button><button class="chip" data-v="2">2</button><button class="chip" data-v="3">3</button><button class="chip" data-v="4">4</button></div></div>
           <div class="row"><span class="lab">Size</span><div class="chips" data-set="smSize"><button class="chip" data-v="easy">Easy</button><button class="chip" data-v="normal">Normal</button><button class="chip" data-v="hard">Hard</button></div></div>
           <p class="best" id="smInfo"></p>
         </div>
@@ -361,7 +373,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
         <h2 class="gname">Ear Duel</h2>
         <p class="gtag">Who's playing? Name the instrument.</p>
         <div class="opts">
-          <div class="row"><span class="lab">Players</span><div class="chips" data-set="edPlayers"><button class="chip" data-v="1">1</button><button class="chip" data-v="2">2</button></div></div>
+          <div class="row"><span class="lab">Players</span><div class="chips" data-set="edPlayers"><button class="chip" data-v="1">1</button><button class="chip" data-v="2">2</button><button class="chip" data-v="3">3</button><button class="chip" data-v="4">4</button><button class="chip" data-v="vs">Face-off</button></div></div>
           <div class="row"><span class="lab">Level</span><div class="stepper"><button data-step="ed" data-d="-1" aria-label="Level down">‹</button><output id="edLv">Level 1</output><button data-step="ed" data-d="1" aria-label="Level up">›</button></div></div>
           <p class="best" id="edInfo"></p>
         </div>
@@ -373,8 +385,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
           <g class="lunge r"><rect x="202" y="30" width="78" height="136" rx="14" fill="#1d1a2e" stroke="#3fb7ff" stroke-width="4"/><rect x="212" y="46" width="58" height="96" rx="6" fill="#0d3b2e"/><use href="#i-trumpet" x="216" y="70" width="50" height="50"/></g>
           <g class="zap"><path d="M160 66l8 20 20 4-16 12 4 22-16-12-16 12 4-22-16-12 20-4z" fill="#ffcc33" stroke="#fff6cc" stroke-width="2"/></g>
         </svg></div>
-        <h2 class="gname">Head-to-Head</h2>
-        <p class="gtag">Two phones, one room. Battle!</p>
+        <h2 class="gname">Play Online</h2>
+        <p class="gtag">2 to 4 phones, one room code. Every game!</p>
         <div class="opts">
           <button class="go" data-net="create">Create a room</button>
           <div class="row"><input class="codein" id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code"><button class="chip" data-net="join" style="--acc:#3fb7ff" aria-pressed="true">Join</button></div>
@@ -393,14 +405,29 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
         <h2 class="gname">Song Trainer</h2>
         <p class="gtag">Famous tunes, scales and chords. Follow the glowing keys.</p>
         <div class="opts">
+          <div class="row"><span class="lab">Players</span><div class="chips" data-set="stPlayers"><button class="chip" data-v="1">1</button><button class="chip" data-v="2">2</button><button class="chip" data-v="3">3</button><button class="chip" data-v="4">4</button></div></div>
           <div class="row"><span class="lab">Learn</span><div class="chips" data-set="stCat"><button class="chip" data-v="tunes">Tunes</button><button class="chip" data-v="scales">Scales</button><button class="chip" data-v="chords">Chords</button></div></div>
           <div class="row"><span class="lab">Play on</span><div class="chips" data-set="stInst"><button class="chip" data-v="piano">Piano</button><button class="chip" data-v="trumpet">Trumpet</button></div></div>
           <p class="best" id="stInfo"></p>
         </div>
         <button class="go" data-play="st">Play</button>
       </article>
+      <article class="gcard" style="--acc:#5fe39a" data-g="bk">
+        <div class="art"><svg viewBox="0 0 320 190" aria-hidden="true">
+          <g transform="translate(6 8) scale(.76)"><use href="#ninja"/></g>
+          <text x="232" y="92" text-anchor="middle" fill="#ffcc33" font-family="Bungee,Impact,sans-serif" font-size="38">NINJA</text>
+          <g transform="translate(176 110)"><g fill="#fbf6ec"><rect width="26" height="60" rx="4"/><rect x="29" width="26" height="60" rx="4"/><rect x="58" width="26" height="60" rx="4"/><rect x="87" width="26" height="60" rx="4"/></g><rect x="29" width="26" height="60" rx="4" fill="#5fe39a"/></g>
+        </svg></div>
+        <h2 class="gname">Battle Keys</h2>
+        <p class="gtag">Like HORSE. Make a pattern. Miss it and get a letter!</p>
+        <div class="opts">
+          <div class="row"><span class="lab">Players</span><div class="chips" data-set="bkPlayers"><button class="chip" data-v="2">2</button><button class="chip" data-v="3">3</button><button class="chip" data-v="4">4</button></div></div>
+          <p class="best">Pass the device. Spell NINJA and you're out.</p>
+        </div>
+        <button class="go" data-play="bk">Play</button>
+      </article>
     </div>
-    <div class="pnav"><button class="round" id="prev" aria-label="Previous game">‹</button><div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div><button class="round" id="next" aria-label="Next game">›</button></div>
+    <div class="pnav"><button class="round" id="prev" aria-label="Previous game">‹</button><div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div><button class="round" id="next" aria-label="Next game">›</button></div>
   </section>
 
   <section class="screen" id="skins" hidden>
@@ -418,7 +445,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
     <div class="top"><button class="round" id="lobLeave" aria-label="Leave room"><svg width="22" height="22" viewBox="0 0 24 24"><use href="#homeIco"/></svg></button><span class="ptitle">Room code</span><span class="code" id="lobCode">----</span></div>
     <div class="sstat" id="lobPlayers"></div>
     <div class="panel lobset">
-      <div class="row"><span class="lab">Game</span><div class="chips" data-nset="game"><button class="chip" data-v="pq">Pitch Quest</button><button class="chip" data-v="ed">Ear Duel</button><button class="chip" data-v="sm">Shadow Match</button><button class="chip" data-v="bk">Battle Keys</button></div></div>
+      <div class="row"><span class="lab">Game</span><div class="chips" data-nset="game"><button class="chip" data-v="pq">Pitch Quest</button><button class="chip" data-v="ed">Ear Duel</button><button class="chip" data-v="sm">Shadow Match</button><button class="chip" data-v="bk">Battle Keys</button><button class="chip" data-v="st">Song Trainer</button></div></div>
+      <div class="row" id="lobSongRow"><span class="lab">Song</span><select id="lobSong" aria-label="Song"></select></div>
       <div class="row" id="lobStyleRow"><span class="lab">Style</span><div class="chips" data-nset="style"><button class="chip" data-v="race">Race</button><button class="chip" data-v="turns">Turns</button></div></div>
       <div class="row" id="lobRoundsRow"><span class="lab">Rounds</span><div class="chips" data-nset="rounds"><button class="chip" data-v="5">5</button><button class="chip" data-v="10">10</button><button class="chip" data-v="15">15</button></div></div>
       <div class="row" id="lobSizeRow"><span class="lab">Size</span><div class="chips" data-nset="size"><button class="chip" data-v="easy">Easy</button><button class="chip" data-v="normal">Normal</button><button class="chip" data-v="hard">Hard</button></div></div>
@@ -431,10 +459,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 
   <section class="screen" id="net" hidden>
     <div class="top"><button class="round" id="netLeave" aria-label="Leave room"><svg width="22" height="22" viewBox="0 0 24 24"><use href="#homeIco"/></svg></button><span class="pill" id="netGame" style="background:#3fb7ff;color:#fff"></span><span class="pill" id="netRound"></span><span class="score" id="netClock"></span></div>
-    <div class="sstat"><span class="tag" id="netMe"></span><span class="tag" id="netOpp"></span></div>
+    <div class="sstat" id="netTags"></div>
     <div class="tbar"><i id="netTimer"></i></div>
     <div class="stage"><svg viewBox="0 0 200 230" class="bounce" id="netNinja" aria-hidden="true"><use href="#ninja"/></svg><p class="say" id="netSay">Get ready…</p><button class="again" id="netAgain">Hear it again</button></div>
     <div id="bkTray" hidden><div class="slots" id="bkDots"></div><div class="row" style="justify-content:center;margin:8px 0"><button class="chip" id="bkUndo">Undo</button><button class="chip" id="bkDone" aria-pressed="true" style="--acc:#3fb7ff">Done</button></div></div>
+    <div class="stnotes" id="netNotes" hidden></div>
     <div id="netPad"></div>
   </section>
 
@@ -516,6 +545,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
   <button class="go" id="ovGo">Go!</button>
   <button class="go alt" id="ovAlt" hidden>Back to games</button>
 </div></div>
+<div class="tsplash" id="tsplash" role="status" hidden><b id="tsName"></b><span id="tsText"></span></div>
 <div class="toast" id="toast" hidden></div>
 <div class="instbar" id="instBar" hidden><span>Install Note Ninjas on this phone</span><button id="instGo">Install</button><button id="instNo" aria-label="Not now">✕</button></div>
 
@@ -603,31 +633,43 @@ const LADDERS = {
 const SM_SIZES = {easy:['C4','E4','G4','C5'], normal:['C4','D4','E4','G4','A4','C5'], hard:WHITE};
 const ED_NOTES = ['C4','E4','G4'];
 const WIN = 10, UP = 9, DOWN = 6, DUEL_ROUNDS = 10;
-const PCOL = {'Red Ninja':'#ff4f7b', 'Blue Ninja':'#3fb7ff'};
+const SEATS = [['Red','#ff4f7b'],['Blue','#3fb7ff'],['Green','#5fe39a'],['Yellow','#ffcc33']];
+const TURN_MS = 1500;
 const $ = id => document.getElementById(id);
 const rnd = a => a[Math.floor(Math.random()*a.length)];
 
 /* ---------- save ---------- */
 const mkP = () => ({pq:{level:0,window:[],best:0,pad:'piano'}, ed:{level:0,window:[],best:0}, sm:{easy:0,normal:0,hard:0}});
-let save = {v:2, who:'Red Ninja', mute:false, card:0, skin:'dojo', colors:{...RAINBOW}, smPlayers:'1', smSize:'easy', edPlayers:'1', stCat:'tunes', stInst:'piano', stFingers:true, stPick:{}, stMine:[], stDone:{}, players:{'Red Ninja':mkP(), 'Blue Ninja':mkP()}};
+let save = {v:2, mute:false, card:0, skin:'dojo', colors:{...RAINBOW}, smPlayers:'1', smSize:'easy', edPlayers:'1', pqPlayers:'1', stPlayers:'1', bkPlayers:'2', stCat:'tunes', stInst:'piano', stFingers:true, stPick:{}, stMine:[], stDone:{}, me:mkP()};
 function migrate(s){
   const out = Object.assign({}, save, s);
-  out.players = {};
-  for(const name of ['Red Ninja','Blue Ninja']){
-    const o = (s.players||{})[name] || {}, p = mkP();
-    if(o.pq) p.pq = Object.assign(p.pq, o.pq); else if(o.level !== undefined) p.pq = {level:o.level||0, window:o.window||[], best:o.best||0};
+  const fix = o => {
+    o = o || {}; const p = mkP();
+    if(o.pq) p.pq = Object.assign(p.pq, o.pq); else if(o.level !== undefined) p.pq = {level:o.level||0, window:o.window||[], best:o.best||0, pad:'piano'};
     if(o.ed) p.ed = Object.assign(p.ed, o.ed);
     if(o.sm) p.sm = Object.assign(p.sm, o.sm);
     if(!PADS[p.pq.pad]) p.pq.pad = 'piano';
     p.pq.window = (p.pq.window||[]).slice(-WIN); p.ed.window = (p.ed.window||[]).slice(-WIN);
     p.pq.level = Math.min(LADDERS.pq.length-1, Math.max(0, p.pq.level|0)); p.ed.level = Math.min(LADDERS.ed.length-1, Math.max(0, p.ed.level|0));
-    out.players[name] = p;
+    return p;
+  };
+  if(s.me) out.me = fix(s.me);
+  else { /* older saves kept 2 ninjas: keep the last one used, with the best scores and levels of both */
+    const all = Object.values(s.players || {}).map(fix), m = fix((s.players || {})[s.who] || Object.values(s.players || {})[0]);
+    all.forEach(o => {
+      ['pq','ed'].forEach(g => { m[g].best = Math.max(m[g].best, o[g].best); if(o[g].level > m[g].level){ m[g].level = o[g].level; m[g].window = o[g].window; } });
+      Object.keys(m.sm).forEach(z => { m.sm[z] = Math.min(m.sm[z] || 1e9, o.sm[z] || 1e9) % 1e9; });
+    });
+    out.me = m;
+    if(s.smPlayers === '2') out.smPlayers = '2';
+    if(s.edPlayers === '2') out.edPlayers = 'vs';
+    try { if(!STORE().getItem('noteNinjas1_2ninjas')) STORE().setItem('noteNinjas1_2ninjas', JSON.stringify(s)); } catch(e) {}
   }
-  if(!out.players[out.who]) out.who = 'Red Ninja';
+  delete out.players; delete out.who;
   if(!SM_SIZES[out.smSize]) out.smSize = 'easy';
-  if(!['1','2'].includes(out.smPlayers)) out.smPlayers = '1';
-  if(!['1','2'].includes(out.edPlayers)) out.edPlayers = '1';
-  out.card = Math.min(4, Math.max(0, out.card|0)); out.netClock = Math.min(99, Math.max(1, out.netClock|0 || 5)); out.mute = !!out.mute;
+  ['pq','sm','ed','st'].forEach(g => { const k = g + 'Players'; if(!['1','2','3','4'].includes(out[k]) && !(k === 'edPlayers' && out[k] === 'vs')) out[k] = '1'; });
+  if(!['2','3','4'].includes(out.bkPlayers)) out.bkPlayers = '2';
+  out.card = Math.min(5, Math.max(0, out.card|0)); out.netClock = Math.min(99, Math.max(1, out.netClock|0 || 5)); out.mute = !!out.mute;
   if(!['tunes','scales','chords'].includes(out.stCat)) out.stCat = 'tunes';
   out.stMine = Array.isArray(out.stMine) ? out.stMine.filter(x => x && typeof x.name === 'string' && typeof x.notes === 'string').slice(0, 100) : [];
   if(!out.stPick || typeof out.stPick !== 'object') out.stPick = {};
@@ -640,8 +682,7 @@ function migrate(s){
 }
 const STORE = () => location.search.includes('nnsess') ? sessionStorage : localStorage;
 const persist = () => { try { STORE().setItem('noteNinjas1', JSON.stringify(save)); } catch(e) {} };
-const P = () => save.players[save.who];
-const other = () => save.who === 'Red Ninja' ? 'Blue Ninja' : 'Red Ninja';
+const P = () => save.me;
 
 /* ---------- timers ---------- */
 let timers = [];
@@ -726,6 +767,7 @@ const SFX = {
   match:() => seq([76,83], .08, 'triangle', .08),
   win:  () => seq([67,72,76,79,null,76,79,84], .1),
   st:   () => seq([72,74,76,79,76,79], .08, 'triangle', .07),
+  bk:   () => seq([60,64,67,64,72], .08),
   net:  () => { seq([60,67,72,79,84], .06); if(ctx) noise(ctx.currentTime+.35, .1, .04); }
 };
 function applyMute(){
@@ -878,19 +920,18 @@ function levelUpCard(mode, next){
 let activeCard = -1, stungCard = -1;
 function paintPicker(){
   const p = P();
-  $('whoName').textContent = save.who; $('whoInit').textContent = save.who[0]; $('whoInit').style.background = PCOL[save.who];
   $('pqLv').textContent = 'Level ' + (p.pq.level+1);
   $('pqInfo').textContent = `${LADDERS.pq[p.pq.level].text} · Best score ${p.pq.best}`;
   document.querySelectorAll('#padChips .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.v === p.pq.pad));
   $('edLv').textContent = 'Level ' + (p.ed.level+1);
-  $('edInfo').textContent = save.edPlayers === '2' ? `${save.who} vs ${other()} · ${DUEL_ROUNDS} rounds · ${LADDERS.ed[p.ed.level].text}` : `${LADDERS.ed[p.ed.level].text} · Best score ${p.ed.best}`;
+  $('edInfo').textContent = save.edPlayers === 'vs' ? `Red vs Blue, split screen · ${DUEL_ROUNDS} rounds · ${LADDERS.ed[p.ed.level].text}` : `${LADDERS.ed[p.ed.level].text} · Best score ${p.ed.best}`;
   const b = p.sm[save.smSize];
-  $('smInfo').textContent = save.smPlayers === '2' ? `${save.who} vs ${other()} · take turns` : (b ? `Best: ${b} turns on ${save.smSize}` : `${SM_SIZES[save.smSize].length} pairs · fewest turns wins`);
+  $('smInfo').textContent = save.smPlayers !== '1' ? `${save.smPlayers} players · pass the device` : (b ? `Best: ${b} turns on ${save.smSize}` : `${SM_SIZES[save.smSize].length} pairs · fewest turns wins`);
   const chordChip = document.querySelector('[data-set="stCat"] [data-v="chords"]');
   if(chordChip) chordChip.hidden = save.stInst === 'trumpet';
   if(save.stInst === 'trumpet' && save.stCat === 'chords') save.stCat = 'tunes';
   const sl = stList(save.stCat), sd = sl.filter(x => save.stDone[stKey(save.stCat, x)]).length;
-  $('stInfo').textContent = `${sl.length} to learn · ${sd} done`;
+  $('stInfo').textContent = save.stPlayers !== '1' ? `${save.stPlayers} players pass the song around, on piano` : `${sl.length} to learn · ${sd} done`;
   document.querySelectorAll('[data-set]').forEach(g => g.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.v === save[g.dataset.set])));
 }
 function goCard(i, smooth=true){
@@ -1056,11 +1097,11 @@ function stHand(fs){
   document.querySelectorAll('#stHand .fg').forEach(f => f.classList.toggle('on', on && fs.includes(+f.dataset.fn)));
   $('stFing').textContent = on && fs.length ? (fs.length === 1 ? `Finger ${fs[0]} · ${ST_FN[fs[0]]}` : 'Fingers ' + fs.join(' + ')) : '';
 }
-function stSound(midis, dur){
+function stSound(midis, dur, pno){
   if(!ctx || !loaded) return;
   if(ctx.state !== 'running') ctx.resume();
   const t = ctx.currentTime, v = (GAIN.piano || 1) / Math.sqrt(midis.length), len = Math.max(.35, dur * ST_BEAT / 1000);
-  const tp = stTp(), tv = tp ? (GAIN.trumpet || 1) / Math.sqrt(midis.length) : v;
+  const tp = !pno && stTp(), tv = tp ? (GAIN.trumpet || 1) / Math.sqrt(midis.length) : v;
   for(const m0 of midis){
     const m = tp ? m0 - 2 : m0;
     const sm = tp ? +Object.keys(ST_TPS).sort((a, c) => Math.abs(a - m) - Math.abs(c - m))[0] : Math.min(72, Math.max(60, m));
@@ -1071,12 +1112,12 @@ function stSound(midis, dur){
     src.connect(g).connect(inBus); src.start(t); src.stop(t + len + .4);
   }
 }
-function stBuildKb(){
-  if(st.built) return; st.built = true;
+function stKeysHtml(){
   const W = ST_WHITES.length;
-  $('stKb').innerHTML = ST_WHITES.map(m => `<button class="tk tkey" data-m="${m}" aria-label="${ST_PC[m % 12]}">${ST_PC[m % 12]}</button>`).join('')
+  return ST_WHITES.map(m => `<button class="tk tkey" data-m="${m}" aria-label="${ST_PC[m % 12]}">${ST_PC[m % 12]}</button>`).join('')
     + ST_BLACKS.map(m => { const wi = ST_WHITES.indexOf(m - 1); return `<button class="tkb tkey" data-m="${m}" aria-label="${ST_PC[m % 12]}" style="left:calc(6px + ${wi + 1}*(100% - 12px)/${W} - 2.7%)">${ST_PC[m % 12]}</button>`; }).join('');
 }
+function stBuildKb(){ if(st.built) return; st.built = true; $('stKb').innerHTML = stKeysHtml(); }
 function stPaint(){
   const step = st.steps[st.pos], need = step ? step.notes.map(n => n.midi) : [];
   document.querySelectorAll('#stKb .tkey').forEach(k => {
@@ -1355,14 +1396,12 @@ function pqFinish(ok, key){
 function startPq(){ pq.score = 0; pq.last = []; pq.introLeft = 0; pq.built = ''; show('pq'); pqNext(); }
 
 /* ---------- Shadow Match ---------- */
-let sm = null, smFirst = 0;
+let sm = null;
 function startSm(rematch){
-  smFirst = rematch === true ? 1 - smFirst : 0;
   const notes = SM_SIZES[save.smSize];
   const deck = [...notes, ...notes].map(n => ({note:n, done:false, owner:null}));
   for(let i=deck.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [deck[i],deck[j]] = [deck[j],deck[i]]; }
-  const two = save.smPlayers === '2';
-  sm = {deck, open:[], lock:false, turns:0, pairs:0, players: two ? [save.who, other()] : [save.who], scores:[0,0], cur: two ? smFirst : 0};
+  sm = {deck, open:[], lock:false, turns:0, pairs:0, players:['me'], scores:[0], cur:0};
   show('sm');
   $('smGrid').style.gridTemplateRows = `repeat(${deck.length/4},minmax(0,1fr))`;
   $('smGrid').innerHTML = deck.map((c,i) => `<button class="card" data-i="${i}" aria-label="Card ${i+1}"></button>`).join('');
@@ -1372,20 +1411,14 @@ function startSm(rematch){
 function smCard(i, turn=false){
   const c = sm.deck[i], el = $('smGrid').children[i], up = sm.open.includes(i);
   el.className = 'card' + (c.done ? ' done' : up ? ' up' : '') + (turn ? ' turning' : '');
-  el.style.setProperty('--pc', !c.done ? '' : sm.players.length > 1 ? PCOL[sm.players[c.owner]] : save.skin === 'paint' ? noteColor(c.note) : '');
+  el.style.setProperty('--pc', !c.done ? '' : save.skin === 'paint' ? noteColor(c.note) : '');
   el.innerHTML = c.done ? (c.note === 'C5' ? 'Hi C' : LETTER(c.note)) : up ? '<svg viewBox="0 0 48 48"><use href="#wave"/></svg>' : '<svg viewBox="0 0 72 104"><use href="#cardback"/></svg>';
   el.setAttribute('aria-label', c.done ? `Matched ${NAME[c.note]}` : up ? 'Face up card' : `Card ${i+1}`);
 }
 function smStat(){
   const total = sm.deck.length/2;
-  if(sm.players.length === 1){
-    $('smStat').innerHTML = `<span class="tag">Turns ${sm.turns}</span><span class="tag">Pairs ${sm.pairs}/${total}</span>`;
-    $('smScore').textContent = '';
-  } else {
-    $('smStat').innerHTML = sm.players.map((n,k) => `<span class="tag${k===sm.cur?' turn':''}" style="--pc:${PCOL[n]}"></span>`).join('');
-    [...$('smStat').children].forEach((el,k) => el.textContent = `${sm.players[k]} ${sm.scores[k]}` + (k===sm.cur ? ' · your turn' : ''));
-    $('smScore').textContent = `${sm.pairs}/${total}`;
-  }
+  $('smStat').innerHTML = `<span class="tag">Turns ${sm.turns}</span><span class="tag">Pairs ${sm.pairs}/${total}</span>`;
+  $('smScore').textContent = '';
 }
 function smTap(i){
   if(!sm) return;
@@ -1406,7 +1439,6 @@ function smTap(i){
   } else {
     later(() => {
       sm.open = []; sm.lock = false; smCard(a, true); smCard(b, true);
-      if(sm.players.length > 1) sm.cur = 1 - sm.cur;
       smStat();
     }, 1500);
   }
@@ -1419,9 +1451,6 @@ function smEnd(){
     const s = P().sm, prev = s[save.smSize], best = !prev || sm.turns < prev;
     if(best){ s[save.smSize] = sm.turns; persist(); }
     overlay({title: best ? 'New Best!' : 'Cleared!', big: String(sm.turns), text: `All pairs found in ${sm.turns} turns` + (prev && !best ? ` · best is ${prev}` : ''), ...again});
-  } else {
-    const [x,y] = sm.scores, t = x === y;
-    overlay({title: t ? 'Tie!' : `${sm.players[x>y?0:1]} wins!`, big:`${x}–${y}`, text:`${sm.players[0]} ${x} · ${sm.players[1]} ${y}`, ...again});
   }
 }
 
@@ -1475,11 +1504,11 @@ function startEdSolo(){ ed.score = 0; ed.last = []; ed.introLeft = 0; show('ed')
 let duel = null;
 function startDuel(){
   const L = LADDERS.ed[P().ed.level];
-  duel = {players:[save.who, other()], scores:[0,0], round:0, q:null, open:false, locked:[false,false], last:[], L};
+  duel = {players:['Red','Blue'], scores:[0,0], round:0, q:null, open:false, locked:[false,false], last:[], L};
   show('duel');
   [0,1].forEach(k => {
     const h = $('h'+k);
-    h.style.setProperty('--pc', PCOL[duel.players[k]]);
+    h.style.setProperty('--pc', SEATS[k][1]);
     h.querySelector('.nm').textContent = duel.players[k];
     const g = h.querySelector('.igrid');
     g.style.gridTemplateColumns = `repeat(${L.inst.length === 4 ? 2 : 3},minmax(0,1fr))`;
@@ -1533,7 +1562,9 @@ const NS = 'noteninjas/'; /* this game's own corner of the database */
 const FB_VER = '10.12.2';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const NINJA = 'NINJA';
-const NET_GAMES = {pq:'Pitch Quest', ed:'Ear Duel', sm:'Shadow Match', bk:'Battle Keys'};
+const NET_GAMES = {pq:'Pitch Quest', ed:'Ear Duel', sm:'Shadow Match', bk:'Battle Keys', st:'Song Trainer'};
+const MAXP = 4, ST_PHRASE = 4;
+let hot = false, netSaved = null, turnKey = '', stSeen = '', stMine = {key:'', k:0, miss:0, got:new Set()};
 let netBounced = '', bkWake = 0, lastEndGid = 0, net = null, room = null, roomCode = null, lastSnd = 0, myN = Date.now(), H = null, hostTimer = 0, timerRaf = 0, bkTaps = [], netPadKey = '', netShown = '';
 
 function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load ' + src)); document.head.appendChild(s); }); }
@@ -1579,6 +1610,27 @@ function localBackend(){ /* test stand-in: tabs of one browser share this "serve
     connected: () => true, presence: () => {}, cancelLeave: () => {}, close: () => { subs.length = 0; }
   };
 }
+/* one device, passed around: the same engine with an in-memory room where every seat is on this device */
+function hotBackend(cfg, n){
+  const ids = Array.from({length:n}, (_,i) => 'p' + i), mem = {rooms:{HERE:{host:'p0', cfg, players:Object.fromEntries(ids.map((u,i) => [u, {pq:P().pq.level, ed:P().ed.level, pad:P().pq.pad, at:i}]))}}}, subs = [];
+  return {
+    get uid(){ return H && H.S.turn || 'p0'; }, TS: 0, now: () => Date.now(),
+    set: async (p, v) => { setPath(mem, p, v == null ? null : clone(v)); subs.slice().forEach(([q, cb]) => { const x = getPath(mem, q); cb(x === undefined ? null : clone(x)); }); },
+    get: async p => { const v = getPath(mem, p); return v === undefined ? null : clone(v); },
+    listen: (p, cb) => subs.push([p, cb]), connected: () => true, presence: () => {}, cancelLeave: () => {}, close: () => { subs.length = 0; }
+  };
+}
+function startHot(game, n){
+  netSaved = net; hot = true; H = null;
+  net = hotBackend({game, style:'turns', clock:5, rounds:5, size:save.smSize, song: game === 'st' ? hotSong() : null}, +n);
+  roomCode = 'HERE'; room = null; lastSnd = ''; netShown = ''; turnKey = '';
+  stopMusic(); wake(true);
+  net.listen('rooms/HERE', onRoom);
+  net.set('rooms/HERE/in', null);
+  net.set('rooms/HERE/state', hostStart(room));
+}
+const isHost = () => hot || room.host === net.uid;
+function hotSong(){ const l = stListAll(save.stCat), i = Math.min(l.length - 1, save.stPick[save.stCat] | 0); return {name:l[i].name, notes:l[i].notes}; }
 async function netInit(){
   if(net) return net;
   net = location.search.includes('net=local') ? localBackend() : await fbBackend();
@@ -1588,9 +1640,14 @@ function netError(e){
   const m = String(e && e.message || e);
   toast(m === 'setup' ? 'Online play is not switched on yet' : m.startsWith('load') ? 'Online play needs the Note Ninjas website' : 'Could not reach the game server', 3200);
 }
-const myPlayer = () => ({name: save.who, pq: P().pq.level, ed: P().ed.level, pad: P().pq.pad, at: net.TS});
-const order = r => r ? [r.host, ...Object.keys(r.players || {}).filter(u => u !== r.host).sort()].filter(u => r.players && r.players[u]).slice(0, 2) : [];
-function label(r, u){ const p = r.players[u]; if(!p) return 'Player'; const o = order(r).find(x => x !== u); return o && r.players[o] && r.players[o].name === p.name && u !== r.host ? p.name + ' 2' : p.name; }
+const myPlayer = () => ({pq: P().pq.level, ed: P().ed.level, pad: P().pq.pad, at: net.TS});
+/* seats: host first, then in the order people joined */
+const order = r => r && r.players ? Object.keys(r.players).sort((a, b) => (a === r.host ? -1 : b === r.host ? 1 : (r.players[a].at || 0) - (r.players[b].at || 0) || (a < b ? -1 : 1))).slice(0, MAXP) : [];
+const seatOf = (r, u) => { const S = r.state, l = S && S.pl && S.phase !== 'lobby' ? S.pl : order(r); return SEATS[Math.max(0, l.indexOf(u))]; };
+const label = (r, u) => seatOf(r, u)[0];
+const active = S => S.pl.filter(u => !(S.out || {})[u]);
+const nextOf = (S, u) => { const i = S.pl.indexOf(u); for(let k=1;k<=S.pl.length;k++){ const x = S.pl[(i + k) % S.pl.length]; if(!(S.out || {})[x]) return x; } return u; };
+const dl = t => hot ? 0 : t; /* no clock while a device is being passed around */
 
 async function createRoom(){
   try { await netInit(); } catch(e) { return netError(e); }
@@ -1609,20 +1666,22 @@ async function joinRoom(code){
   try {
     const r = await net.get('rooms/' + code);
     if(!r || !r.host) return toast('No room called ' + code);
-    if(Object.keys(r.players || {}).length >= 2 && !(r.players || {})[net.uid]) return toast('That room is full');
+    if(r.state && r.state.phase && r.state.phase !== 'lobby') return toast('That room is in the middle of a game');
+    if(Object.keys(r.players || {}).length >= MAXP && !(r.players || {})[net.uid]) return toast('That room is full');
     await net.set(`rooms/${code}/players/${net.uid}`, myPlayer());
     net.presence(`rooms/${code}/players/${net.uid}`);
     enterRoom(code);
   } catch(e) { netError(e); }
 }
 function enterRoom(code){
-  roomCode = code; room = null; lastSnd = ''; H = null; netShown = '';
+  roomCode = code; room = null; lastSnd = ''; H = null; netShown = ''; turnKey = '';
   stopMusic(); wake(true);
   net.listen('rooms/' + code, onRoom);
 }
 async function leaveRoom(msg){
+  if(hot){ net.close(); hot = false; net = netSaved; netSaved = null; roomCode = null; room = null; H = null; clearInterval(hostTimer); hostTimer = 0; cancelAnimationFrame(timerRaf); wake(false); tint(null); show('picker'); return; }
   const code = roomCode, wasHost = room && net && room.host === net.uid; roomCode = null; room = null; H = null;
-  clearInterval(hostTimer); hostTimer = 0; cancelAnimationFrame(timerRaf); wake(false);
+  clearInterval(hostTimer); hostTimer = 0; cancelAnimationFrame(timerRaf); wake(false); tint(null);
   show('picker');
   if(typeof msg === 'string') toast(msg, 3000);
   if(net){ net.close(); if(code){ try { net.cancelLeave(`rooms/${code}/players/${net.uid}`); await net.set(wasHost ? `rooms/${code}` : `rooms/${code}/players/${net.uid}`, null); } catch(e) {} } }
@@ -1658,56 +1717,57 @@ function raceQ(S){
   const L = LADDERS.ed[Math.min(...S.pl.map(u => S.players[u].ed || 0))], inst = rnd(L.inst), note = rnd(ED_NOTES);
   return {note, inst, play: note, ans: inst};
 }
-function bkNotes(pl){ let lv = Math.min(pl.pq || 0, 9); return LADDERS.pq[lv].notes; }
+function bkNotes(S){ return LADDERS.pq[Math.min(9, ...S.pl.map(u => S.players[u].pq || 0))].notes; }
 function hostStart(r){
   const cfg = r.cfg, pl = order(r), now = net.now();
   const names = Object.fromEntries(pl.map(u => [u, label(r, u)]));
-  const S = {gid: now, names, phase:'show', game: cfg.game, style: cfg.style, clock: Math.min(99, Math.max(1, cfg.clock|0)), rounds: cfg.rounds, round:0, sid:0, scores:{[pl[0]]:0, [pl[1]]:0}, pl, players: clone(r.players), nextAt: now + 1200, res:{text:'Get ready…'}};
+  const S = {gid: now, names, phase:'show', game: cfg.game, style: cfg.style, clock: Math.min(99, Math.max(1, cfg.clock|0)), rounds: cfg.rounds, round:0, sid:0, scores:Object.fromEntries(pl.map(u => [u, 0])), out:{}, gone:{}, pl, players: clone(r.players), nextAt: now + 1200, res:{text:'Get ready…'}};
   if(cfg.game === 'sm'){
     const notes = SM_SIZES[cfg.size] || SM_SIZES.easy, deck = [...notes, ...notes];
     for(let i=deck.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [deck[i],deck[j]] = [deck[j],deck[i]]; }
-    S.sm = {deck, done:{}, open:[]}; S.turn = pl[1]; S.style = 'turns';
+    S.sm = {deck, done:{}, open:[]}; S.turn = pl[pl.length-1]; S.style = 'turns';
   }
-  if(cfg.game === 'bk'){ S.bk = {setter: pl[1], stage:'set', pattern:null, letters:{[pl[0]]:0, [pl[1]]:0}}; S.style = 'turns'; }
+  if(cfg.game === 'st'){ const song = cfg.song || {name:ST_LIB.tunes[0][0], notes:ST_LIB.tunes[0][1]}; S.st = {name:song.name, notes:song.notes, n:stParse(song.notes).length, pos:0, base:0, miss:0}; S.turn = pl[pl.length-1]; S.style = 'turns'; }
+  if(cfg.game === 'bk'){ S.bk = {setter: pl[0], stage:'set', pattern:null, queue:[], letters:Object.fromEntries(pl.map(u => [u, 0]))}; S.style = 'turns'; }
   H = {S, seen:{}};
   return S;
 }
-const oppOf = (S, u) => S.pl.find(x => x !== u);
 function snd(S, at, all, per){ S.sid++; S.snd = {id: S.sid, at, all: all || [], per: per || {}}; }
 function nextRound(S){
   const now = net.now(); S.res = null; S.locked = {};
-  if(S.game === 'sm'){
-    if(S.round === 0){ S.round = 1; S.turn = oppOf(S, S.turn); }
-    else { S.sm.open = []; S.turn = oppOf(S, S.turn); }
-    S.phase = 'ask'; S.deadline = now + S.clock * 1000; S.openAt = now; return;
+  if(active(S).length < 2) return hostEnd(S);
+  if(S.game === 'sm' || S.game === 'st'){
+    S.round = 1; S.turn = nextOf(S, S.turn);
+    if(S.sm) S.sm.open = []; else { S.st.base = S.st.pos; S.st.miss = 0; }
+    S.phase = 'ask'; S.openAt = now + TURN_MS; S.deadline = dl(S.openAt + S.clock * 1000 * (S.st ? 2 : 1)); return;
   }
   if(S.game === 'bk'){
-    if(S.round > 0) S.bk.setter = oppOf(S, S.bk.setter);
+    if(S.bk.queue.length) return bkMatch(S);
+    if(S.round > 0) S.bk.setter = nextOf(S, S.bk.setter);
     S.round++; S.bk.stage = 'set'; S.bk.pattern = null; S.turn = S.bk.setter;
-    S.phase = 'ask'; S.openAt = now; S.deadline = now + Math.max(15, S.clock * 3) * 1000; return;
+    S.phase = 'ask'; S.openAt = now + TURN_MS; S.deadline = dl(S.openAt + Math.max(15, S.clock * 3) * 1000); return;
   }
   S.round++;
-  const total = S.style === 'turns' ? S.rounds * 2 : S.rounds;
+  const total = S.style === 'turns' ? S.rounds * active(S).length : S.rounds;
   if(S.round > total) return hostEnd(S);
-  const at = now + 900;
+  const at = now + (S.style === 'turns' ? TURN_MS + 200 : 900);
   S.q = {}; S.pend = null; S.pendAt = 0; S.got = {};
   if(S.style === 'race'){
     S.turn = null;
     const q = raceQ(S); S.pl.forEach(u => S.q[u] = q);
     snd(S, at, [[q.inst, q.play, 0]]);
   } else {
-    S.turn = S.pl[(S.round - 1) % 2];
+    S.turn = S.round === 1 ? active(S)[0] : nextOf(S, S.turn);
     const q = S.game === 'pq' ? pickPQ(S.players[S.turn]) : pickED(S.players[S.turn]);
     S.q[S.turn] = q; snd(S, at, [[q.inst, q.play, 0]]);
   }
-  S.phase = 'ask'; S.openAt = at; S.deadline = at + S.clock * 1000;
+  S.phase = 'ask'; S.openAt = at; S.deadline = dl(at + S.clock * 1000);
 }
 function hostShow(S, text, ms, extra){ S.phase = 'show'; S.res = Object.assign({text}, extra || {}); S.nextAt = net.now() + ms; S.deadline = 0; }
 function hostEnd(S){
   S.phase = 'end'; S.deadline = 0;
-  const [a, b] = S.pl;
-  if(S.game === 'bk'){ const la = S.bk.letters[a], lb = S.bk.letters[b]; S.res = {win: la === lb ? null : (la < lb ? a : b)}; }
-  else S.res = {win: S.scores[a] === S.scores[b] ? null : (S.scores[a] > S.scores[b] ? a : b)};
+  const l = active(S), top = S.game === 'bk' ? 0 : Math.max(...l.map(u => S.scores[u])), win = S.game === 'bk' ? l : l.filter(u => S.scores[u] === top);
+  S.res = {win: win.length === 1 ? win[0] : null};
 }
 function hostInput(S, u, inp){
   const now = net.now();
@@ -1720,7 +1780,7 @@ function hostInput(S, u, inp){
     if(S.style === 'race'){
       if(ok){ S.got[u] = 1; const t = Math.min(inp.t || now, now); if(!S.pend || t < S.pend.t) S.pend = {u, t}; if(!S.pendAt) S.pendAt = now + 350; return true; }
       S.locked[u] = 1;
-      if(!S.pend && S.pl.every(x => S.locked[x])) hostShow(S, 'Nobody got it', 2200);
+      if(!S.pend && active(S).every(x => S.locked[x])) hostShow(S, 'Nobody got it', 2200);
       return true;
     }
     if(ok){ S.scores[u]++; hostShow(S, `${nm} got it!`, 1800, {win:u}); }
@@ -1729,53 +1789,81 @@ function hostInput(S, u, inp){
   }
   if(S.game === 'sm'){
     const sm = S.sm, i = inp.v;
-    if(inp.type !== 'flip' || u !== S.turn || sm.done[i] || sm.open.includes(i) || sm.open.length >= 2 || i == null || i >= sm.deck.length) return false;
+    if(now < S.openAt - 80 || inp.type !== 'flip' || u !== S.turn || sm.done[i] || sm.open.includes(i) || sm.open.length >= 2 || i == null || i >= sm.deck.length) return false;
     sm.open.push(i); snd(S, now + 60, [['piano', sm.deck[i], 0]]);
     if(sm.open.length === 2){
       const [a, b] = sm.open;
       if(sm.deck[a] === sm.deck[b]){
-        sm.done[a] = u; sm.done[b] = u; sm.open = []; S.scores[u]++; S.deadline = now + S.clock * 1000;
+        sm.done[a] = u; sm.done[b] = u; sm.open = []; S.scores[u]++; S.deadline = dl(now + S.clock * 1000);
         if(Object.keys(sm.done).length === sm.deck.length) { S.phase = 'show'; S.res = {text:'All pairs found!'}; S.nextAt = now + 1200; S.finish = 1; }
       } else hostShow(S, 'No match', 1500);
     }
     return true;
   }
+  if(S.game === 'st'){
+    const t = S.st, v = inp.v || {}, want = Math.min(ST_PHRASE, t.n - t.base);
+    if(inp.type !== 'st' || u !== S.turn || v.base !== t.base || now < S.openAt - 80) return false;
+    const k = Math.min(want, Math.max(0, v.k | 0)); if(t.base + k < t.pos) return false;
+    t.pos = t.base + k; t.miss = Math.max(t.miss, v.miss | 0);
+    if(k < want) return true;
+    const pts = Math.max(0, want - t.miss); S.scores[u] += pts;
+    hostShow(S, t.miss ? `${S.names[u]}: ${pts} of ${want} points` : `${S.names[u]}: perfect!`, 1700, {win:u});
+    if(t.pos >= t.n) S.finish = 1;
+    return true;
+  }
   if(S.game === 'bk'){
-    const bk = S.bk, resp = oppOf(S, bk.setter), names = p => p.map(n => NAME[n]).join(' ');
+    const bk = S.bk, resp = S.turn;
     if(inp.st !== bk.stage || inp.r !== S.round) return false;
-    if(bk.stage === 'set' && inp.type === 'set' && u === bk.setter){
-      const allowed = bkNotes(S.players[resp]), p = Array.isArray(inp.v) ? inp.v.filter(n => allowed.includes(n)).slice(0, 8) : [];
+    if(bk.stage === 'set' && inp.type === 'set' && u === bk.setter && now >= S.openAt - 80){
+      const allowed = bkNotes(S), p = Array.isArray(inp.v) ? inp.v.filter(n => allowed.includes(n)).slice(0, 8) : [];
       if(!p.length) return false;
       bk.pattern = p; bk.stage = 'prove'; S.turn = bk.setter;
       const at = now + 800; snd(S, at, p.map((n,k) => ['piano', n, k*700]));
-      S.openAt = at + (p.length - 1) * 700 + 300; S.deadline = S.openAt + S.clock * 1000 * p.length;
+      S.openAt = at + (p.length - 1) * 700 + 300; S.deadline = dl(S.openAt + S.clock * 1000 * p.length);
       S.res = {text: 'Prove it!'};
       return true;
     }
-    if(inp.type === 'try' && now >= S.openAt - 80 && ((bk.stage === 'prove' && u === bk.setter) || (bk.stage === 'match' && u === resp))){
+    if(inp.type === 'try' && now >= S.openAt - 80 && ((bk.stage === 'prove' && u === bk.setter) || (bk.stage === 'match' && u === resp && u !== bk.setter))){
       const ok = Array.isArray(inp.v) && inp.v.join() === bk.pattern.join();
       return bkResolve(S, ok), true;
     }
   }
   return false;
 }
+function bkMatch(S){
+  const bk = S.bk, at = net.now() + TURN_MS + 300;
+  bk.stage = 'match'; S.turn = bk.queue.shift(); S.phase = 'ask';
+  snd(S, at, bk.pattern.map((n,k) => ['piano', n, k*700]));
+  S.openAt = at + (bk.pattern.length - 1) * 700 + 300; S.deadline = dl(S.openAt + S.clock * 1000 * bk.pattern.length);
+}
 function bkResolve(S, ok){
-  const bk = S.bk, resp = oppOf(S, bk.setter), now = net.now(), nm = u => S.names[u], pat = bk.pattern.map(n => NAME[n]).join(' ');
+  const bk = S.bk, resp = S.turn, nm = u => S.names[u];
   if(bk.stage === 'prove'){
-    if(!ok) return hostShow(S, `${nm(bk.setter)} missed their own pattern. No letter.`, 2600, {pat});
-    bk.stage = 'match'; S.turn = resp;
-    const at = now + 1100; snd(S, at, bk.pattern.map((n,k) => ['piano', n, k*700]));
-    S.openAt = at + (bk.pattern.length - 1) * 700 + 300; S.deadline = S.openAt + S.clock * 1000 * bk.pattern.length;
-    S.res = {text: `Proved! ${nm(resp)}, match it`};
+    if(!ok) return hostShow(S, `${nm(bk.setter)} missed their own pattern. No letter.`, 2600);
+    bk.queue = []; for(let u = nextOf(S, bk.setter); u !== bk.setter; u = nextOf(S, u)) bk.queue.push(u);
+    return hostShow(S, `Proved! Now ${bk.queue.map(nm).join(', ')} must match it`, 2000);
+  }
+  if(ok) return hostShow(S, `${nm(resp)} matched it! No letter.`, 2000);
+  bk.letters[resp]++;
+  if(bk.letters[resp] >= NINJA.length){
+    S.out[resp] = 1; hostShow(S, `${nm(resp)} spelled NINJA and is out!`, 2400);
+    if(active(S).length < 2) S.finish = 1;
     return;
   }
-  if(ok) return hostShow(S, `${nm(resp)} matched it! No letter.`, 2400, {pat});
-  bk.letters[resp]++;
-  if(bk.letters[resp] >= NINJA.length){ hostShow(S, `${nm(resp)} spelled NINJA!`, 1800, {pat}); S.finish = 1; return; }
-  hostShow(S, `${nm(resp)} gets a letter: ${NINJA.slice(0, bk.letters[resp])}`, 2600, {pat});
+  hostShow(S, `${nm(resp)} gets a letter: ${NINJA.slice(0, bk.letters[resp])}`, 2400);
+}
+/* someone left: keep playing while 2 or more are still in */
+function hostDrop(S, u){
+  S.out[u] = 1; S.gone[u] = 1;
+  if(S.bk) S.bk.queue = S.bk.queue.filter(x => x !== u);
+  if(active(S).length < 2) return;
+  if(S.phase !== 'ask') return;
+  if(S.style === 'race'){ if(!S.pend && active(S).every(x => S.locked[x])) hostShow(S, 'Nobody got it', 1600); return; }
+  if(S.turn === u){ if(S.sm) S.sm.open = []; if(S.st) S.st.pos = S.st.base; hostShow(S, `${S.names[u]} left`, 1800); }
 }
 function hostTimeout(S){
   if(S.game === 'sm'){ S.sm.open = []; hostShow(S, 'Time!', 1200); return; }
+  if(S.game === 'st'){ S.st.pos = S.st.base; hostShow(S, 'Time! Next player, same notes', 1500); return; }
   if(S.game === 'bk'){ if(S.bk.stage === 'set') hostShow(S, `${S.names[S.bk.setter]} took too long to set. Turn passes.`, 2200); else bkResolve(S, false); return; }
   hostShow(S, "Time's up!", 2000);
 }
@@ -1783,7 +1871,7 @@ function hostTick(){
   if(!roomCode || !room || !net) return;
   const now = net.now();
   for(const [u, p] of Object.entries(room.players || {})){
-    if(u !== net.uid && p && p.off && now - p.off > 20000){ net.set(`rooms/${roomCode}/players/${u}`, null); if(H){ H = null; net.set(`rooms/${roomCode}/state`, {phase:'lobby', left:1}); } return; }
+    if(!hot && u !== net.uid && p && p.off && now - p.off > 20000){ net.set(`rooms/${roomCode}/players/${u}`, null); return; }
   }
   if(!H) return;
   const S = H.S; let ch = false;
@@ -1794,12 +1882,13 @@ function hostTick(){
 }
 function hostOnRoom(r){
   if(!H || !r.state || r.state.phase === 'lobby') return;
-  if(order(r).length < 2 && H.S.phase !== 'end'){ H = null; net.set(`rooms/${roomCode}/state`, {phase:'lobby', left:1}); return; }
   let ch = false;
+  if(H.S.phase !== 'end') for(const u of H.S.pl) if(!(r.players || {})[u] && !H.S.gone[u]){ hostDrop(H.S, u); ch = true; }
+  if(ch && active(H.S).length < 2){ H = null; net.set(`rooms/${roomCode}/state`, {phase:'lobby', left:1}); return; }
   for(const [u, inp] of Object.entries(r.in || {})){
     if(!inp || (H.seen[u] || 0) >= inp.n) continue;
     H.seen[u] = inp.n;
-    if(H.S.pl.includes(u) && hostInput(H.S, u, inp)) ch = true;
+    if(H.S.pl.includes(u) && !H.S.out[u] && hostInput(H.S, u, inp)) ch = true;
   }
   if(ch) net.set(`rooms/${roomCode}/state`, H.S);
 }
@@ -1813,17 +1902,18 @@ function onRoom(r){
     if(S0.sm){ S0.sm.done = S0.sm.done || {}; S0.sm.open = S0.sm.open || []; }
     if(S0.bk){ S0.bk.letters = S0.bk.letters || {}; S0.pl.forEach(u => S0.bk.letters[u] = S0.bk.letters[u] || 0); }
     S0.scores = S0.scores || {}; S0.pl.forEach(u => S0.scores[u] = S0.scores[u] || 0);
-    S0.locked = S0.locked || {}; S0.got = S0.got || {}; S0.names = S0.names || {};
+    S0.locked = S0.locked || {}; S0.got = S0.got || {}; S0.names = S0.names || {}; S0.out = S0.out || {}; S0.gone = S0.gone || {};
   }
   room = r;
-  const isHost = r.host === net.uid;
-  if(isHost && !hostTimer) hostTimer = setInterval(hostTick, 150);
-  if(isHost){ hostOnRoom(r); if(room !== r) return; }
+  const host = isHost();
+  if(host && !hostTimer) hostTimer = setInterval(hostTick, 150);
+  if(host){ hostOnRoom(r); if(room !== r || !roomCode) return; }
   if(!r.players || !r.players[net.uid]){ if(net.connected()) leaveRoom('You left the room'); return; }
   if(!order(r).includes(net.uid) || (S0 && S0.pl && S0.phase !== 'lobby' && !S0.pl.includes(net.uid))){ leaveRoom('That room is full'); return; }
   const S = r.state;
   if(!S || S.phase === 'lobby'){
-    if(netShown !== 'lobby'){ netShown = 'lobby'; show('lobby'); if(S && S.left) toast('The other player left'); }
+    if(hot) return;
+    if(netShown !== 'lobby'){ netShown = 'lobby'; tint(null); show('lobby'); if(S && S.left) toast('Not enough players left'); }
     paintLobby(); return;
   }
   if(netShown !== 'net'){ netShown = 'net'; netPadKey = ''; bkTaps = []; show('net'); timerLoop(); }
@@ -1831,8 +1921,10 @@ function onRoom(r){
 }
 function paintLobby(){
   const r = room, isHost = r.host === net.uid, pl = order(r), c = r.cfg;
+  $('lobSongRow').hidden = c.game !== 'st'; $('lobSong').disabled = !isHost;
+  if(c.game === 'st'){ const l = stListAll('tunes').map(x => x.name), cur = c.song ? c.song.name : l[0]; if(!l.includes(cur)) l.push(cur); $('lobSong').replaceChildren(...l.map(n => new Option(n, n))); $('lobSong').value = cur; }
   $('lobCode').textContent = roomCode;
-  $('lobPlayers').innerHTML = [0,1].map(k => pl[k] ? `<span class="tag" style="--pc:${PCOL[r.players[pl[k]].name] || '#3fb7ff'}"></span>` : '<span class="tag wait">Waiting for a player…</span>').join('');
+  $('lobPlayers').innerHTML = [0,1,2,3].map(k => pl[k] ? `<span class="tag turn" style="--pc:${SEATS[k][1]}"></span>` : `<span class="tag wait">${k < 2 ? 'Waiting for a player…' : 'Open spot'}</span>`).join('');
   [...$('lobPlayers').children].forEach((el,k) => { if(pl[k]) el.textContent = label(r, pl[k]) + (pl[k] === r.host ? ' · host' : '') + (pl[k] === net.uid ? ' (you)' : ''); });
   document.querySelectorAll('#lobby [data-nset]').forEach(g => {
     const key = g.dataset.nset;
@@ -1844,9 +1936,9 @@ function paintLobby(){
   if(document.activeElement !== $('lobClock')) $('lobClock').value = c.clock;
   $('lobClock').disabled = !isHost;
   document.querySelectorAll('#lobby [data-clk]').forEach(b => b.disabled = !isHost);
-  $('lobHelp').textContent = {pq:'Hear a note, find it. Everyone plays at their own level and pad.', ed:'Name the instrument. Everyone plays at their own level.', sm:'Take turns flipping cards. Both phones hear every flip.', bk:'Set a pattern, prove it, then the other player matches it. Miss and you get a letter of NINJA.'}[c.game] + (c.game === 'pq' || c.game === 'ed' ? (c.style === 'race' ? ' Race: first right answer wins the point.' : ' Turns: you take turns answering.') : '') + ` Clock: ${c.clock} s per turn.`;
+  $('lobHelp').textContent = {pq:'Hear a note, find it. Everyone plays at their own level and pad.', ed:'Name the instrument. Everyone plays at their own level.', sm:'Take turns flipping cards. Every phone hears every flip.', bk:'Set a pattern, prove it, then everyone else matches it. Miss and you get a letter of NINJA. Last one in wins.', st:'Pass the song around. Each player plays the next 4 notes. A wrong key costs a point.'}[c.game] + (c.game === 'pq' || c.game === 'ed' ? (c.style === 'race' ? ' Race: first right answer wins the point.' : ' Turns: you take turns answering.') : '') + ` Clock: ${c.clock} s per turn.`;
   $('lobStart').hidden = !isHost; $('lobStart').disabled = pl.length < 2;
-  $('lobWait').hidden = isHost; $('lobWait').textContent = pl.length < 2 ? 'Waiting for the other player…' : `Waiting for ${label(r, r.host)} to start`;
+  $('lobWait').hidden = isHost; $('lobWait').textContent = pl.length < 2 ? 'Waiting for more players…' : `Waiting for ${label(r, r.host)} to start`;
 }
 function setCfg(key, v){ if(room && room.host === net.uid){ net.set(`rooms/${roomCode}/cfg/${key}`, v); if(key === 'clock'){ save.netClock = v; persist(); } } }
 function playSnd(S){
@@ -1861,11 +1953,13 @@ function netPad(S){
   const me = net.uid, el = $('netPad');
   let key, html, cls;
   if(S.game === 'sm'){ key = 'sm' + S.sm.deck.length; }
-  else if(S.game === 'bk'){ key = 'bk' + bkNotes(S.players[oppOf(S, S.bk.setter)]).length; }
+  else if(S.game === 'bk'){ key = 'bk' + bkNotes(S).length; }
+  else if(S.game === 'st'){ key = 'st'; }
   else if(S.game === 'ed'){ const who = S.style === 'race' ? me : (S.turn || me); key = 'ed' + (S.players[who].ed || 0); }
   else { const pl = S.players[me]; let lv = Math.min(pl.pq || 0, 9); if(lv === 9 && pl.pad !== 'piano') lv = 8; key = 'pq' + (lv === 9 ? 'piano' : pl.pad) + lv; }
   if(key === netPadKey) return;
   netPadKey = key;
+  if(S.game === 'st'){ el.className = 'stkb net'; el.style.gridTemplateRows = ''; el.style.gridTemplateColumns = ''; el.innerHTML = stKeysHtml(); return; }
   if(S.game === 'sm'){
     el.className = 'grid net'; el.style.gridTemplateColumns = ''; el.style.gridTemplateRows = `repeat(${S.sm.deck.length/4},minmax(0,1fr))`;
     el.innerHTML = S.sm.deck.map((_,i) => `<button class="card" data-i="${i}" aria-label="Card ${i+1}"></button>`).join('');
@@ -1881,55 +1975,55 @@ function netPad(S){
   }
 }
 function paintNet(S){
-  const r = room, me = net.uid, opp = S.pl.find(u => u !== me), meName = label(r, me), oppName = opp ? label(r, opp) : 'Player';
+  const r = room, me = net.uid, oppName = S.turn ? S.names[S.turn] : '';
   const tag = u => S.game === 'bk' ? (NINJA.slice(0, S.bk.letters[u]) || '–') : S.scores[u];
-  const away = u => r.players[u] && r.players[u].off ? ' (away)' : '';
-  $('netMe').textContent = `${meName} ${tag(me)}`; $('netMe').style.setProperty('--pc', PCOL[S.players[me].name] || '#3fb7ff');
-  $('netOpp').textContent = `${oppName} ${tag(opp)}${away(opp)}`; $('netOpp').style.setProperty('--pc', PCOL[(S.players[opp] || {}).name] || '#3fb7ff');
+  $('netTags').innerHTML = S.pl.map((u, k) => `<span class="tag${S.turn === u && S.round && S.phase !== 'end' ? ' turn' : ''}${S.out[u] ? ' out' : ''}" style="--pc:${SEATS[k][1]}">${SEATS[k][0]} ${tag(u)}${!hot && u === me ? ' (you)' : ''}${S.gone[u] ? ' (left)' : r.players[u] && r.players[u].off ? ' (away)' : ''}</span>`).join('');
+  paintTurn(S);
   const myTurn = !S.turn || S.turn === me;
-  $('netMe').classList.toggle('turn', S.phase === 'ask' && !!S.turn && S.turn === me);
-  $('netOpp').classList.toggle('turn', S.phase === 'ask' && !!S.turn && S.turn === opp);
-  const total = S.style === 'turns' ? S.rounds * 2 : S.rounds;
-  $('netRound').textContent = S.game === 'sm' ? `${Object.keys(S.sm.done).length/2}/${S.sm.deck.length/2}` : S.game === 'bk' ? `Round ${S.round}` : `${Math.max(1, S.round)}/${total}`;
+  const total = S.style === 'turns' ? S.rounds * active(S).length : S.rounds;
+  $('netRound').textContent = S.game === 'st' ? `${S.st.pos}/${S.st.n}` : S.game === 'sm' ? `${Object.keys(S.sm.done).length/2}/${S.sm.deck.length/2}` : S.game === 'bk' ? `Round ${S.round}` : `${Math.max(1, S.round)}/${total}`;
   $('netGame').textContent = NET_GAMES[S.game];
   netPad(S);
   let t = '';
   if(S.phase === 'show' || S.phase === 'end') t = S.res ? (S.res.text || '') : '';
-  else if(S.game === 'sm') t = myTurn ? 'Your turn: flip 2 cards' : `${oppName}'s turn`;
+  else if(S.game === 'sm') t = hot ? `${oppName}, flip 2 cards` : myTurn ? 'Your turn: flip 2 cards' : `${oppName}'s turn`;
+  else if(S.game === 'st') t = myTurn ? `${hot ? oppName + ', play' : 'Play'} the glowing key` : `${oppName} is playing. Listen!`;
   else if(S.game === 'bk'){
-    const st = S.bk.stage, setter = S.bk.setter === me;
-    t = st === 'set' ? (setter ? `Set a pattern for ${oppName}, then tap Done` : `${oppName} is setting a pattern…`)
+    const st = S.bk.stage, setter = S.bk.setter === me, resp = S.turn === me && !setter;
+    t = st === 'set' ? (setter ? `${hot ? oppName + ', set' : 'Set'} a pattern, then tap Done` : `${oppName} is setting a pattern…`)
       : st === 'prove' ? (setter ? (net.now() < S.openAt ? 'Listen…' : 'Prove it! Play your pattern') : `${oppName} has to play it back`)
-      : (!setter ? (net.now() < S.openAt ? 'Listen…' : 'Match it!') : `${oppName} is matching…`);
+      : (resp ? (net.now() < S.openAt ? 'Listen…' : `${hot ? oppName + ', match' : 'Match'} it!`) : `${oppName} is matching…`);
   }
   else if(net.now() < (S.openAt || 0)) t = 'Listen…';
   else if(S.style === 'race') t = S.got[me] ? 'Got it! Checking who was first…' : S.locked[me] ? 'Locked out! Wait for the next one' : S.game === 'pq' ? 'Which note?' : "Who's playing?";
-  else t = myTurn ? (S.game === 'pq' ? 'Your turn: which note?' : "Your turn: who's playing?") : `${oppName}'s turn. Listen in!`;
+  else t = myTurn ? ((hot ? oppName + ', ' : 'Your turn: ') + (S.game === 'pq' ? 'which note?' : "who's playing?")) : `${oppName}'s turn. Listen in!`;
   say('netSay', t, S.phase === 'show' && S.res && S.res.win ? (S.res.win === me ? 'ok' : 'no') : '');
   if(S.phase === 'show' && S.res && S.res.win && netBounced !== S.sid + ':' + S.round){ netBounced = S.sid + ':' + S.round; bounce($('netNinja'), S.res.win === me ? 'jump' : 'shake'); }
   $('netAgain').hidden = !(S.game === 'pq' || S.game === 'ed');
+  $('netNotes').hidden = S.game !== 'st';
   /* pad state */
   let bkAct = false;
-  const canAct = S.phase === 'ask' && net.now() >= (S.openAt || 0) - 80 && (S.style === 'race' ? !S.locked[me] && !S.got[me] : S.turn === me);
+  const canAct = S.phase === 'ask' && !S.out[me] && net.now() >= (S.openAt || 0) - 80 && (S.style === 'race' ? !S.locked[me] && !S.got[me] : S.turn === me);
   if(S.game === 'sm'){
     [...$('netPad').children].forEach((el, i) => {
       const owner = S.sm.done[i], up = S.sm.open.includes(i), note = S.sm.deck[i];
       const cls = 'card' + (owner ? ' done' : up ? ' up' : '');
       if(el.className.replace(' turning','') !== cls){ el.className = cls + ' turning'; }
-      el.style.setProperty('--pc', owner ? (PCOL[S.players[owner].name] || '#3fb7ff') : '');
+      el.style.setProperty('--pc', owner ? seatOf(r, owner)[1] : '');
       el.innerHTML = owner ? (note === 'C5' ? 'Hi C' : LETTER(note)) : up ? '<svg viewBox="0 0 48 48"><use href="#wave"/></svg>' : '<svg viewBox="0 0 72 104"><use href="#cardback"/></svg>';
       el.disabled = !canAct || !!owner || up;
     });
-  } else if(S.game === 'ed'){
+  } else if(S.game === 'st') paintNetSt(S, canAct);
+  else if(S.game === 'ed'){
     const q = myQ(S);
     document.querySelectorAll('#netPad .ib').forEach(b => {
       b.disabled = !canAct;
       b.classList.toggle('right', S.phase !== 'ask' && !!q && b.dataset.i === q.ans && (S.style === 'race' || S.turn));
     });
   } else {
-    const allowed = S.game === 'bk' ? bkNotes(S.players[oppOf(S, S.bk.setter)]) : (() => { const pl = S.players[me]; let lv = Math.min(pl.pq || 0, 9); if(lv === 9 && pl.pad !== 'piano') lv = 8; return LADDERS.pq[lv].notes; })();
+    const allowed = S.game === 'bk' ? bkNotes(S) : (() => { const pl = S.players[me]; let lv = Math.min(pl.pq || 0, 9); if(lv === 9 && pl.pad !== 'piano') lv = 8; return LADDERS.pq[lv].notes; })();
     const hide = S.game === 'pq' ? !!LADDERS.pq[Math.min(S.players[me].pq || 0, 9)].hide : false;
-    bkAct = S.game === 'bk' && S.phase === 'ask' && net.now() >= S.openAt - 80 && ((S.bk.stage === 'set' || S.bk.stage === 'prove') ? S.bk.setter === me : S.bk.setter !== me);
+    bkAct = S.game === 'bk' && S.phase === 'ask' && net.now() >= S.openAt - 80 && S.turn === me;
     const q = myQ(S);
     document.querySelectorAll('#netPad .pk').forEach(k => {
       const n = k.dataset.n;
@@ -1946,21 +2040,72 @@ function paintNet(S){
   if(bkTray){
     const st = S.bk.stage, setting = st === 'set' && S.bk.setter === me;
     const len = st === 'set' ? 8 : S.bk.pattern.length;
-    if(bkTaps.st !== st + S.round){ bkTaps = []; bkTaps.st = st + S.round; }
+    if(bkTaps.st !== st + S.round + S.turn){ bkTaps = []; bkTaps.st = st + S.round + S.turn; }
     $('bkDots').style.gridTemplateColumns = `repeat(${len},minmax(0,1fr))`;
     $('bkDots').innerHTML = Array.from({length: len}, (_,i) => `<span class="slot ${i < bkTaps.length ? 'ok' : ''}"></span>`).join('');
     $('bkDone').hidden = !setting; $('bkUndo').hidden = !(setting || (st !== 'set' && bkAct));
     $('bkDone').disabled = !bkTaps.length;
   }
+  if(S.phase === 'end') tint(null);
   if(S.phase === 'end' && lastEndGid !== S.gid){ lastEndGid = S.gid; netEnd(S); }
+}
+/* whose turn: a full-screen flash in that player's color, then the screen stays that color */
+function tint(c){
+  document.body.classList.toggle('tint', !!c); $('net').classList.toggle('tinted', !!c);
+  if(c){ document.body.style.setProperty('--tc', c); $('net').style.setProperty('--pc', c); } else { $('tsplash').hidden = true; turnKey = ''; }
+}
+let tsTimer = 0;
+function paintTurn(S){
+  if(!S.turn || S.phase !== 'ask') return;
+  const key = S.gid + ':' + S.turn + (S.game === 'pq' || S.game === 'ed' ? ':' + S.round : S.bk ? ':' + S.round + (S.bk.stage === 'match' ? 'm' : '') : '');
+  if(key === turnKey) return;
+  const [name, c] = SEATS[S.pl.indexOf(S.turn)], mine = !hot && S.turn === net.uid, ts = $('tsplash');
+  tint(c); turnKey = key;
+  ts.style.setProperty('--tc', c);
+  $('tsName').textContent = mine ? 'Your turn!' : name + "'s turn";
+  $('tsText').textContent = hot ? `Pass it to ${name}` : mine ? `You are ${name}` : 'Watch and listen';
+  ts.hidden = false; clearTimeout(tsTimer); tsTimer = setTimeout(() => ts.hidden = true, TURN_MS - 200);
+}
+/* Song Trainer, passed around */
+const stTurnKey = S => S.gid + ':' + S.st.base + ':' + S.turn;
+function paintNetSt(S, can){
+  const t = S.st, steps = stParse(t.notes), mine = S.turn === net.uid, tk = stTurnKey(S);
+  if(stMine.key !== tk) stMine = {key:tk, k:0, miss:0, got:new Set()};
+  const pos = mine && S.phase === 'ask' ? t.base + stMine.k : t.pos, end = Math.min(t.n, t.base + ST_PHRASE), seen = S.gid + ':' + t.pos;
+  if(stSeen !== seen && !mine && t.pos > t.base && steps[t.pos-1]) stSound(steps[t.pos-1].notes.map(n => n.midi), steps[t.pos-1].dur, true);
+  stSeen = seen;
+  const need = pos < end && steps[pos] ? steps[pos].notes.map(n => n.midi) : [];
+  document.querySelectorAll('#netPad .tkey').forEach(b => {
+    const m = +b.dataset.m; b.disabled = !can || pos >= end;
+    b.classList.toggle('got', mine && stMine.got.has(m) && need.includes(m));
+    b.classList.toggle('next', S.phase === 'ask' && need.includes(m) && !(mine && stMine.got.has(m)));
+  });
+  const box = $('netNotes');
+  box.innerHTML = steps.map((x, i) => `<span class="stn${i < pos ? ' done' : i === pos ? ' now' : ''}"${i >= t.base && i < end ? ' style="box-shadow:inset 0 -4px 0 var(--pc)"' : ''}>${x.notes.map(n => n.label).join('·')}</span>`).join('');
+  const cur = box.children[Math.min(pos, steps.length - 1)];
+  if(cur) box.scrollTo({left: cur.offsetLeft - box.clientWidth / 2 + cur.clientWidth / 2});
+}
+function netStTap(S, el){
+  const t = S.st, m = +el.dataset.m;
+  if(S.turn !== net.uid || net.now() < S.openAt - 80 || stMine.key !== stTurnKey(S) || stMine.k >= ST_PHRASE) return;
+  const step = stParse(t.notes)[t.base + stMine.k]; if(!step) return;
+  const need = step.notes.map(n => n.midi);
+  stSound([m], need.length > 1 ? 1 : step.dur, true);
+  if(!need.includes(m)){ stMine.miss++; el.classList.add('no'); setTimeout(() => el.classList.remove('no'), 350); }
+  else { stMine.got.add(m); if(need.every(x => stMine.got.has(x))){ stMine.k++; stMine.got = new Set(); } else return paintNet(S); }
+  sendInput('st', {base:t.base, k:stMine.k, miss:stMine.miss});
+  if(room && room.state && room.state.phase === 'ask') paintNet(room.state);
 }
 function netEnd(S){
   SFX.win();
-  const me = net.uid, w = S.res && S.res.win, isHost = room.host === me, [a, b] = S.pl;
-  const big = S.game === 'bk' ? `<span class="big sm">${NINJA.slice(0, S.bk.letters[a]) || '–'} vs ${NINJA.slice(0, S.bk.letters[b]) || '–'}</span>` : `${S.scores[a]}–${S.scores[b]}`;
-  overlay({title: !w ? 'Tie!' : w === me ? 'You win!' : `${label(room, w)} wins!`, big, text: `${label(room, a)} vs ${label(room, b)} · ${NET_GAMES[S.game]}`,
-    go: isHost ? 'Back to the room' : 'OK', onGo: () => { if(isHost && roomCode){ H = null; net.set(`rooms/${roomCode}/in`, null); net.set(`rooms/${roomCode}/state`, {phase:'lobby'}); } },
-    alt: 'Leave room', onAlt: leaveRoom});
+  const me = net.uid, w = S.res && S.res.win, host = isHost();
+  const val = u => S.game === 'bk' ? (NINJA.slice(0, S.bk.letters[u]) || 'clean') : S.scores[u];
+  const rank = S.pl.slice().sort((a, b) => (a === w ? -1 : b === w ? 1 : 0) || (S.game === 'bk' ? S.bk.letters[a] - S.bk.letters[b] : S.scores[b] - S.scores[a]));
+  overlay({title: !w ? 'Tie!' : !hot && w === me ? 'You win!' : `${S.names[w]} wins!`, big: `<span class="big sm">${rank.map(u => `${S.names[u]} ${val(u)}`).join('<br>')}</span>`,
+    text: NET_GAMES[S.game] + (S.st ? ' · ' + S.st.name : ''),
+    go: hot ? 'Play again' : host ? 'Back to the room' : 'OK',
+    onGo: () => { if(hot){ const g = S.game, n = S.pl.length; leaveRoom(); startHot(g, n); } else if(host && roomCode){ H = null; net.set(`rooms/${roomCode}/in`, null); net.set(`rooms/${roomCode}/state`, {phase:'lobby'}); } },
+    alt: hot ? 'Back to games' : 'Leave room', onAlt: leaveRoom});
 }
 function timerLoop(){
   cancelAnimationFrame(timerRaf);
@@ -1972,7 +2117,7 @@ function timerLoop(){
       bar.style.width = (100 * Math.min(1, left / span)) + '%'; bar.classList.toggle('low', left < 2000);
       $('netClock').textContent = (Math.ceil(left / 100) / 10).toFixed(1) + ' s';
     } else { bar.style.width = '0%'; $('netClock').textContent = ''; }
-    if(S && room.host !== net.uid && ((S.phase === 'ask' && S.deadline && net.now() > S.deadline + 2500) || (S.phase === 'show' && net.now() > S.nextAt + 2500) || (room.players[room.host] || {}).off)) say('netSay', `Waiting for ${label(room, room.host)}'s phone…`);
+    if(S && !hot && room.host !== net.uid && ((S.phase === 'ask' && S.deadline && net.now() > S.deadline + 2500) || (S.phase === 'show' && net.now() > S.nextAt + 2500) || (room.players[room.host] || {}).off)) say('netSay', `Waiting for ${label(room, room.host)}'s phone…`);
     timerRaf = requestAnimationFrame(step);
   };
   timerRaf = requestAnimationFrame(step);
@@ -1980,6 +2125,7 @@ function timerLoop(){
 function netTap(el){
   const S = room && room.state; if(!S || S.phase !== 'ask') return;
   const me = net.uid;
+  if(S.game === 'st') return netStTap(S, el);
   if(S.game === 'sm'){ if(S.turn === me) sendInput('flip', +el.dataset.i); return; }
   if(S.game === 'ed'){ sendInput('ans', el.dataset.i); el.classList.add('press'); setTimeout(() => el.classList.remove('press'), 150); return; }
   const n = el.dataset.n;
@@ -1998,17 +2144,16 @@ function stepLevel(mode, d){
   if(v !== s.level){ s.level = v; s.window = []; persist(); }
   paintPicker();
 }
-function paintTitle(){ document.querySelectorAll('#who .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.p === save.who)); }
 async function letsGo(){
-  const b = $('letsgo'); b.disabled = true; b.textContent = 'Loading…';
+  const b = $('letsgo'); if(b.disabled) return; b.disabled = true; b.textContent = 'Loading…';
   try { await initAudio(); } catch(e) { b.disabled = false; b.textContent = 'Sound failed, tap to retry'; return; }
-  b.disabled = false; b.textContent = "Let's go";
+  b.disabled = false; b.textContent = "Let's go!";
   stungCard = -1; activeCard = -1; show('picker'); setActive(save.card);
 }
 
 function start(data){
-  try { const s = data && data.save || JSON.parse(STORE().getItem('noteNinjas1')); if(s && s.players) save = migrate(s); } catch(e) {}
-  applySkin(); paintTitle(); applyMute();
+  try { const s = data && data.save || JSON.parse(STORE().getItem('noteNinjas1')); if(s && (s.players || s.me)) save = migrate(s); } catch(e) {}
+  applySkin(); applyMute();
   $('skinBtn').addEventListener('click', () => { show('skins'); paintSkins(); });
   $('skinBack').addEventListener('click', () => show('picker'));
   $('skinGrid').addEventListener('click', e => { const b = e.target.closest('.skinb'); if(b){ save.skin = b.dataset.v; persist(); applySkin(); paintSkins(); } });
@@ -2021,21 +2166,29 @@ function start(data){
     const k = e.target.closest('[data-clk]'); if(k && !k.disabled && room) setCfg('clock', Math.min(99, Math.max(1, (room.cfg.clock|0) + +k.dataset.clk)));
   });
   $('lobClock').addEventListener('change', e => setCfg('clock', Math.min(99, Math.max(1, parseInt(e.target.value, 10) || 5))));
+  $('lobSong').addEventListener('change', e => { const x = stListAll('tunes').find(x => x.name === e.target.value); if(x) setCfg('song', {name:x.name, notes:x.notes}); });
   $('lobStart').addEventListener('click', async () => { if(!room || room.host !== net.uid || order(room).length < 2) return; const S = hostStart(room); await net.set(`rooms/${roomCode}/in`, null); net.set(`rooms/${roomCode}/state`, S); });
   $('lobLeave').addEventListener('click', leaveRoom);
   $('netLeave').addEventListener('click', leaveRoom);
-  $('netPad').addEventListener('pointerdown', e => { const el = e.target.closest('.pk,.ib,.card'); if(el && !el.disabled){ e.preventDefault(); netTap(el); } });
+  $('netPad').addEventListener('pointerdown', e => { const el = e.target.closest('.pk,.ib,.card,.tkey'); if(el && !el.disabled){ e.preventDefault(); netTap(el); } });
   $('netAgain').addEventListener('click', () => { const S = room && room.state, q = S && myQ(S); if(q && S.phase === 'ask') playNote(q.inst, q.play); });
   $('bkUndo').addEventListener('click', () => { bkTaps.pop(); if(room && room.state) paintNet(room.state); });
   $('bkDone').addEventListener('click', () => { if(bkTaps.length) sendInput('set', bkTaps.slice()); });
-  $('who').addEventListener('click', e => { const c = e.target.closest('.chip'); if(c){ save.who = c.dataset.p; persist(); paintTitle(); } });
-  $('letsgo').addEventListener('click', letsGo);
-  $('whoBtn').addEventListener('click', () => show('title'));
+  $('title').addEventListener('click', e => { if(!e.target.closest('a')) letsGo(); });
   if(navigator.requestMIDIAccess){
     $('midiBtn').hidden = false;
     $('midiBtn').addEventListener('click', () => midiStart(false));
     try { navigator.permissions.query({name:'midi'}).then(p => { if(p.state === 'granted') midiStart(true); }).catch(() => {}); } catch(e) {}
   }
+  $('shareBtn').addEventListener('click', async () => {
+    const url = 'https://dmike1379.github.io/note-ninjas/', note = 'Come train your ears with me in Note Ninjas!';
+    if(navigator.share){
+      try { return await navigator.share({title: 'Note Ninjas', text: note, url}); }
+      catch(e) { if(e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(note + ' ' + url); toast('Link copied. Paste it to a friend!'); }
+    catch(e) { toast('dmike1379.github.io/note-ninjas', 8000); }
+  });
   $('mute').addEventListener('click', () => { save.mute = !save.mute; persist(); applyMute(); if(save.mute) stopMusic(); else if(!$('picker').hidden) startMusic(); });
   $('picker').addEventListener('click', e => {
     const st = e.target.closest('[data-step]'); if(st) return stepLevel(st.dataset.step, +st.dataset.d);
@@ -2043,7 +2196,8 @@ function start(data){
     const nb = e.target.closest('[data-net]'); if(nb) return nb.dataset.net === 'create' ? createRoom() : joinRoom($('joinCode').value);
     const pl = e.target.closest('[data-play]'); if(!pl) return;
     const g = pl.dataset.play;
-    if(g === 'pq') startPq(); else if(g === 'sm') startSm(); else if(g === 'st') startSt(); else if(save.edPlayers === '2') startDuel(); else startEdSolo();
+    const n = save[g + 'Players']; if(+n > 1) return startHot(g, n);
+    if(g === 'pq') startPq(); else if(g === 'sm') startSm(); else if(g === 'st') startSt(); else if(save.edPlayers === 'vs') startDuel(); else startEdSolo();
   });
   $('prev').addEventListener('click', () => goCard(activeCard-1));
   $('next').addEventListener('click', () => goCard(activeCard+1));
@@ -2077,7 +2231,7 @@ function start(data){
   document.addEventListener('visibilitychange', () => { if(document.hidden) stopMusic(); else { if(roomCode) wake(true); if(ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if(!$('picker').hidden) startMusic(); } });
   document.addEventListener('pointerdown', () => { if(ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if(silentEl && silentEl.paused) silentEl.play().catch(() => {}); }, true);
   window.claude?.hot?.snapshot?.(() => ({save}));
-  if(location.search.includes('nntest')) window.__nn = {bk:() => [bkTaps.slice(), bkTaps.st], room:() => room, net:() => net, pq:() => pq, sm:() => sm, ed:() => ed, duel:() => duel, save:() => save, music:() => music.on};
+  if(location.search.includes('nntest')) window.__nn = {bk:() => [bkTaps.slice(), bkTaps.st], host:() => H, hot:() => hot, startHot, room:() => room, net:() => net, pq:() => pq, sm:() => sm, ed:() => ed, duel:() => duel, save:() => save, music:() => music.on};
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

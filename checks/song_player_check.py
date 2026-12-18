@@ -24,7 +24,7 @@ with sync_playwright() as p:
     errs = []
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script("localStorage.setItem('noteNinjas1', JSON.stringify({stCat:'songs', me:{}}))")
+    pg.add_init_script("if(!localStorage.getItem('noteNinjas1')) localStorage.setItem('noteNinjas1', JSON.stringify({stCat:'songs', me:{}}))")
     pg.goto(f'http://127.0.0.1:{port}/?nntest')
     pg.wait_for_function('window.__nn')
     # parser, straight on the file bytes
@@ -71,13 +71,50 @@ with sync_playwright() as p:
     pg.click('#spRestart'); pg.wait_for_timeout(200)
     t = pg.evaluate('window.__nn.sp().t')
     check('restart goes back to the start and plays', t < 0.6 and pg.evaluate('window.__nn.sp().playing'), f't={t:.2f}')
-    pg.click('#spPlay')
+    pg.click('#spPlay'); pg.wait_for_timeout(100)
+    # falling notes view
+    pg.click('#spViewBtn'); pg.wait_for_timeout(200)
+    check('falling view on', pg.evaluate("document.getElementById('st').classList.contains('fall') && !document.getElementById('spFall').hidden"))
+    lay = pg.evaluate("""(() => { const r = id => document.getElementById(id).getBoundingClientRect(); const c = r('spFall'), k = r('stKb'), b = r('spBox');
+        return {gap: k.top - c.bottom, boxAbove: b.bottom <= c.top + 0.5, h: c.height}; })()""")
+    check('canvas sits on the keyboard, lyrics above it uncovered', 0 <= lay['gap'] < 1 and lay['boxAbove'] and lay['h'] > 80, lay)
+    check('tip label is the chord name', pg.evaluate("window.__nn.sp().song.groups[0].label") == 'A#m')
+    bi = pg.evaluate("window.__nn.sp().song.bars.findIndex(b => b.t > 20 && b.m % 12 !== 1)")
+    def bar(at):
+        pg.evaluate(f"window.__nn.spSeek({at})")
+        return pg.evaluate(f"""(() => {{ window.__nn.spDraw(); const G = window.__nn.spGeom(), b = window.__nn.sp().song.bars[{bi}], R = window.__nn.spBarRect(b, G),
+            k = document.querySelector('#stKb .tkey[data-m="' + b.m + '"]').getBoundingClientRect(), cv = document.getElementById('spFall');
+            const px = cv.getContext('2d').getImageData(Math.round((R.x + R.w / 2) * G.dpr), Math.round(Math.min(G.H - 4, (Math.max(0, R.y0) + R.y1) / 2) * G.dpr), 1, 1).data;
+            return {{t: b.t, H: G.H, pps: G.pps, y1: R.y1, dx: (G.r.left + R.x + R.w / 2) - (k.left + k.width / 2), px: [...px]}}; }})()""")
+    bt = pg.evaluate(f"window.__nn.sp().song.bars[{bi}].t")
+    r1 = bar(bt - 1)
+    check('bar lined up with its key', abs(r1['dx']) < 1, f"dx={r1['dx']:.2f}px")
+    check('bar is drawn (pixel)', r1['px'][3] > 200 and r1['px'][0] > 200, r1['px'])
+    check('1 s early: bar bottom 1 s of fall above keys', abs(r1['y1'] - (r1['H'] - r1['pps'])) < 0.5, f"{r1['y1']:.1f} vs {r1['H'] - r1['pps']:.1f}")
+    r0 = bar(bt)
+    check('on time: bar bottom meets the keys', abs(r0['y1'] - r0['H']) < 0.5, f"{r0['y1']:.1f} vs {r0['H']:.1f}")
+    def fall(pct):
+        pg.evaluate(f"(() => {{ const s = document.getElementById('spSpeed'); s.value = {pct}; s.dispatchEvent(new Event('input')); }})()")
+        bar(bt - 2.5); pg.click('#spPlay'); pg.wait_for_timeout(200)
+        a = pg.evaluate(f"window.__nn.spBarRect(window.__nn.sp().song.bars[{bi}], window.__nn.spGeom()).y1"); w0 = time.time()
+        pg.wait_for_timeout(800)
+        b2 = pg.evaluate(f"window.__nn.spBarRect(window.__nn.sp().song.bars[{bi}], window.__nn.spGeom()).y1"); w1 = time.time()
+        pg.click('#spPlay'); return (b2 - a) / (w1 - w0) / r1['pps']
+    f100, f50 = fall(100), fall(50)
+    check('fall speed at 100%', 0.85 < f100 < 1.15, f'{f100:.2f} s of song per s')
+    check('fall speed at 50%', 0.4 < f50 < 0.6, f'{f50:.2f} s of song per s')
+    pg.click('#spRestart'); pg.wait_for_timeout(1500); pg.click('#spPlay')
+    pg.screenshot(path=os.path.join(os.environ.get('TEMP', '.'), 'nn_fall.png'))
+    pg.click('#spViewBtn'); pg.wait_for_timeout(100)
+    check('toggle back to hand view', pg.evaluate("document.getElementById('spFall').hidden && !document.getElementById('st').classList.contains('fall')"))
+    pg.click('#spViewBtn')
     pg.screenshot(path=os.path.join(os.environ.get('TEMP', '.'), 'nn_songs.png'))
     # reload: song still there
     pg.reload(); pg.wait_for_function('window.__nn')
     pg.evaluate("document.querySelector('[data-play=\"st\"]').click()")
     pg.wait_for_function("window.__nn.sp().song", timeout=10000)
     check('song kept after reload', True)
+    check('falling view choice kept after reload', pg.evaluate("window.__nn.save().spView === 'fall' && !document.getElementById('spFall').hidden"))
     # other modes still fine
     pg.evaluate("document.querySelector('.home').click()")
     check('no console errors', not errs, errs[:3])

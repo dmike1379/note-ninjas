@@ -83,7 +83,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .stform small{color:var(--dim);line-height:1.4}
 .stform .err{color:var(--bad);min-height:1.2em;margin:0;font-weight:700}
 .spbox{margin:0 0 6px;padding:4px 10px;text-align:center;line-height:1.3}
-.spbox[hidden],#spCtl[hidden],#spAdd[hidden],#spDel[hidden],#spFall[hidden]{display:none}
+.spbox[hidden],#spCtl[hidden],#spAdd[hidden],#spDel[hidden],#spFall[hidden],#spViewBtn[hidden]{display:none}
+#spFall{display:block;width:100%;flex:1;min-height:110px}
+#st.fall .stage{flex:none;padding:2px 0}
+#st.fall #stHand,#st.fall #stFing{display:none!important}
+#spViewBtn[aria-pressed=true]{background:var(--gold)}
 .spbox p{margin:0;min-height:1.3em}
 .spchord{font:800 15px Nunito,sans-serif;color:var(--dim)}
 #spChord{font:800 17px Nunito,sans-serif;color:var(--gold)}
@@ -481,7 +485,7 @@ body.tint #netSay{background:var(--bg2);color:var(--ink);border-radius:16px;padd
   </section>
 
   <section class="screen" id="st" hidden>
-    <div class="top"><button class="round home" aria-label="Back to games"><svg width="22" height="22" viewBox="0 0 24 24"><use href="#homeIco"/></svg></button><span class="pill" id="stPill" style="background:#d89a00;color:#fff">Tunes</span><button class="round" id="stFingBtn" aria-label="Show which finger to use" aria-pressed="true" style="margin-left:auto">✋</button><span class="score" id="stScore" style="margin-left:0"></span></div>
+    <div class="top"><button class="round home" aria-label="Back to games"><svg width="22" height="22" viewBox="0 0 24 24"><use href="#homeIco"/></svg></button><span class="pill" id="stPill" style="background:#d89a00;color:#fff">Tunes</span><button class="round" id="stFingBtn" aria-label="Show which finger to use" aria-pressed="true" style="margin-left:auto">✋</button><button class="round" id="spViewBtn" aria-label="Falling notes or hand" aria-pressed="false" hidden>🌧</button><span class="score" id="stScore" style="margin-left:0"></span></div>
     <div class="strow" style="margin-top:10px"><select id="stSel" aria-label="Pick what to learn"></select><button class="again" id="stAdd">+ Add</button><button class="again" id="spAdd" hidden>+ Add song</button><button class="round" id="spDel" aria-label="Delete this song" hidden>🗑</button><input type="file" id="spFile" accept=".kar,.mid,.midi" hidden></div>
     <div class="stnotes" id="stNotes"></div>
     <div class="stage">
@@ -499,7 +503,7 @@ body.tint #netSay{background:var(--bg2);color:var(--ink);border-radius:16px;padd
       <div class="strow"><button class="again" id="stHear">Hear it</button><button class="again" id="stRestart">Start over</button></div>
       <div class="strow" id="spCtl" hidden><button class="again" id="spPlay">▶ Play</button><button class="again" id="spRestart">⟲ Restart</button><label class="spspd">Speed <input type="range" id="spSpeed" min="25" max="150" step="5" value="100" aria-label="Song speed"><span id="spSpdTxt">100%</span></label></div>
     </div>
-    <div id="spFall" hidden></div><!-- room for the falling-notes view later: bars fall onto the keyboard, chord/note name at each bar's tip -->
+    <canvas id="spFall" hidden aria-label="Falling notes"></canvas>
     <div class="spbox" id="spBox" hidden><p class="spchord"><b id="spChord"></b><span id="spKeys"></span></p><p id="spLine"></p><p id="spNext"></p></div>
     <div class="stkb" id="stKb"></div>
     <div class="sttp" id="stTp" hidden>
@@ -692,6 +696,7 @@ function migrate(s){
   if(!out.stDone || typeof out.stDone !== 'object') out.stDone = {};
   out.stFingers = out.stFingers !== false;
   if(!['piano','trumpet'].includes(out.stInst)) out.stInst = 'piano';
+  if(out.spView !== 'fall') out.spView = 'hand';
   if(!SKINS[out.skin]) out.skin = 'dojo';
   out.colors = Object.assign({...RAINBOW}, out.colors || {});
   out.v = 2; return out;
@@ -1391,6 +1396,7 @@ function spPrep(raw){
   for(let k = -6; k <= 6; k++){ const n = ms.filter(m => m + 12 * k >= ST_LO && m + 12 * k <= ST_HI).length; if(n > best || (n === best && Math.abs(k) < Math.abs(shift / 12))){ best = n; shift = 12 * k; } }
   const fold = m => { m += shift; while(m < ST_LO) m += 12; while(m > ST_HI) m -= 12; return m; };
   const groups = [];
+  const bars = []; for(const n of raw.notes){ const m = fold(n.m), b = bars[bars.length - 1]; if(!(b && b.m === m && Math.abs(b.t - n.t) < .03)) bars.push({t:n.t, d:Math.max(.1, n.d), m}); }
   for(const n of raw.notes){ const g = groups[groups.length - 1]; if(g && n.t - g.t < .03){ if(!g.ms.includes(fold(n.m))) g.ms.push(fold(n.m)); g.d = Math.max(g.d, n.d); } else groups.push({t:n.t, d:n.d, ms:[fold(n.m)]}); }
   groups.forEach((g, i) => { const nx = groups[i + 1]; if(g.d < .1) g.d = Math.min(4, (nx ? nx.t : g.t + 1) - g.t); });
   const cues = raw.cues.map(c => {
@@ -1402,14 +1408,62 @@ function spPrep(raw){
     const fs = keys.length ? (s => (stFingers([s]), s.fingers))({notes:keys.map(midi => ({midi})), dur:1}) : [];
     return {t:c.t, label:c.label, name, inner, keys, fs};
   });
-  return {groups, cues, lines:raw.lines, end:raw.end, shift, count:raw.notes.length, title:raw.title};
+  /* label at the tip of each falling group: its chord name, or the note name for a single note */
+  groups.forEach(g => { const c = cues.find(c => Math.abs(c.t - g.t) < .05); g.label = c ? c.name : g.ms.length === 1 ? ST_PC[g.ms[0] % 12] : ''; });
+  return {groups, bars, cues, lines:raw.lines, end:raw.end, shift, count:raw.notes.length, title:raw.title};
 }
+/* falling notes ("raindrops"): bars drop straight onto their keys; a bar's bottom edge meets the keyboard when the note is due */
+const SP_LOOK = 3;   /* seconds of song visible above the keyboard (song time, so the Speed slider slows the fall too) */
+function spView(fall){
+  $('st').classList.toggle('fall', fall); $('spFall').hidden = !fall; $('spViewBtn').setAttribute('aria-pressed', fall);
+  if(fall) $('spFall').before($('spBox')); else $('spFall').after($('spBox'));   /* lyrics stay just above the falling notes, never under them */
+  spDraw();
+}
+function spToggleView(){ save.spView = save.spView === 'fall' ? 'hand' : 'fall'; persist(); spView(save.spView === 'fall'); if(sp.song) spPaint(true); }
+/* key columns measured from the real on-screen keys, so bars line up at any screen size */
+function spGeom(){
+  const cv = $('spFall'), r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if(!r.width || !r.height) return null;
+  if(cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)){ cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+  const keys = {};
+  document.querySelectorAll('#stKb .tkey').forEach(k => { const b = k.getBoundingClientRect(), m = +k.dataset.m, blk = k.classList.contains('tkb'), pad = blk ? 0 : 3; keys[m] = {x:b.left - r.left + pad, w:b.width - 2 * pad, blk}; });
+  return {W:r.width, H:r.height, dpr, keys, pps:r.height / SP_LOOK, r};
+}
+function spBarRect(b, G){ const k = G.keys[b.m]; if(!k) return null; const y1 = G.H - (b.t - sp.t) * G.pps; return {x:k.x, w:k.w, y0:y1 - b.d * G.pps, y1, blk:k.blk}; }
+function spDraw(){
+  const cv = $('spFall'); if(cv.hidden) return;
+  const G = spGeom(); if(!G) return;
+  const c = cv.getContext('2d'); c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); c.clearRect(0, 0, G.W, G.H);
+  c.fillStyle = 'rgba(255,255,255,.05)'; for(const m in G.keys) if(G.keys[m].blk) c.fillRect(G.keys[m].x, 0, G.keys[m].w, G.H);   /* faint black-key lanes */
+  const s = sp.song; if(!s) return;
+  const t0 = sp.t - 5, t1 = sp.t + SP_LOOK + .1;
+  for(const b of s.bars){
+    if(b.t > t1) break; if(b.t + b.d < sp.t || b.t < t0) continue;
+    const R = spBarRect(b, G); if(!R) continue;
+    const y0 = Math.max(0, R.y0), y1 = Math.min(G.H, R.y1), on = b.t <= sp.t;
+    c.fillStyle = on ? '#5fe39a' : R.blk ? '#e08a00' : '#ffcc33';
+    c.beginPath(); c.roundRect ? c.roundRect(R.x, y0, R.w, y1 - y0, 5) : c.rect(R.x, y0, R.w, y1 - y0); c.fill();
+  }
+  c.font = '800 12px Nunito,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
+  for(const g of s.groups){
+    if(g.t > t1) break; if(g.t < sp.t || !g.label) continue;
+    const xs = g.ms.map(m => G.keys[m]).filter(Boolean); if(!xs.length) continue;
+    const x = (Math.min(...xs.map(k => k.x)) + Math.max(...xs.map(k => k.x + k.w))) / 2, y = G.H - (g.t - sp.t) * G.pps - 3;
+    if(y < 14) continue;
+    const w = c.measureText(g.label).width + 10;
+    c.fillStyle = 'rgba(29,26,46,.85)'; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, y - 15, w, 15, 7) : c.rect(x - w / 2, y - 15, w, 15); c.fill();
+    c.fillStyle = '#fff'; c.fillText(g.label, x, y - 1);
+  }
+  c.fillStyle = 'rgba(255,204,51,.6)'; c.fillRect(0, G.H - 2, G.W, 2);   /* where bars meet the keys */
+}
+
 /* songs live on this device only, in IndexedDB */
 function spDb(){ return new Promise((res, rej) => { const r = indexedDB.open('noteNinjasSongs', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', {keyPath:'id', autoIncrement:true}); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 async function spTx(mode, fn){ const db = await spDb(); return new Promise((res, rej) => { const tx = db.transaction('songs', mode), r = fn(tx.objectStore('songs')); tx.oncomplete = () => { db.close(); res(r && r.result); }; tx.onerror = () => { db.close(); rej(tx.error); }; }); }
 const sp = {list:[], song:null, id:null, t:0, gi:0, playing:false, speed:1, raf:0, last:0, ci:-2, li:-2, wi:-2};
 function spShow(on){
-  ['spBox', 'spCtl', 'spAdd', 'spDel'].forEach(id => $(id).hidden = !on);
+  ['spBox', 'spCtl', 'spAdd', 'spDel', 'spViewBtn'].forEach(id => $(id).hidden = !on);
+  spView(on && save.spView === 'fall');
   ['stNotes', 'stHear', 'stRestart'].forEach(id => { if(on) $(id).hidden = true; });
   if(!on) spPause();
 }
@@ -1468,7 +1522,8 @@ function spTick(now){
 const spMmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const spLast = (arr, t) => { let i = -1; for(let k = 0; k < arr.length && arr[k].t <= t + .001; k++) i = k; return i; };
 function spPaint(force){
-  const s = sp.song; if(!s) return;
+  const s = sp.song; if(!s){ spDraw(); return; }
+  spDraw();
   $('stScore').textContent = `${spMmss(sp.t)} / ${spMmss(s.end)}`;
   /* chord: big name, its keys underneath, keys lit on the keyboard, fingers on the hand */
   const ci = s.cues.length ? Math.max(0, spLast(s.cues, sp.t)) : -1;
@@ -2495,6 +2550,8 @@ function start(data){
   $('spAdd').addEventListener('click', () => $('spFile').click());
   $('spFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f) spAddFile(f); });
   $('spDel').addEventListener('click', spDelete);
+  $('spViewBtn').addEventListener('click', spToggleView);
+  if(window.ResizeObserver) new ResizeObserver(() => spDraw()).observe($('spFall'));
   $('spPlay').addEventListener('click', spToggle);
   $('spRestart').addEventListener('click', spRestart);
   $('spSpeed').addEventListener('input', e => spSetSpeed(+e.target.value));
@@ -2507,7 +2564,7 @@ function start(data){
   document.addEventListener('visibilitychange', () => { if(document.hidden){ stopMusic(); spPause(); } else { if(roomCode) wake(true); if(ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if(!$('picker').hidden) startMusic(); } });
   document.addEventListener('pointerdown', () => { if(ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if(silentEl && silentEl.paused) silentEl.play().catch(() => {}); }, true);
   window.claude?.hot?.snapshot?.(() => ({save}));
-  if(location.search.includes('nntest')) window.__nn = {bk:() => [bkTaps.slice(), bkTaps.st], host:() => H, hot:() => hot, startHot, room:() => room, net:() => net, pq:() => pq, sm:() => sm, ed:() => ed, duel:() => duel, save:() => save, sp:() => sp, midiParse, spSeek, music:() => music.on};
+  if(location.search.includes('nntest')) window.__nn = {bk:() => [bkTaps.slice(), bkTaps.st], host:() => H, hot:() => hot, startHot, room:() => room, net:() => net, pq:() => pq, sm:() => sm, ed:() => ed, duel:() => duel, save:() => save, sp:() => sp, midiParse, spSeek, spGeom, spBarRect, spDraw, music:() => music.on};
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

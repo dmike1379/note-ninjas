@@ -20,7 +20,7 @@ print(f'server on {port}', flush=True)
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
-    pg = b.new_page(viewport={'width': 420, 'height': 860})
+    pg = b.new_page(viewport={'width': 915, 'height': 412})
     errs = []
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -39,10 +39,10 @@ with sync_playwright() as p:
     check('first lyric line at bar 5', abs(r['l0'] - 4 * bar) < 0.01, f"{r['l0']:.3f}s vs {4*bar:.3f}s")
     # UI: open Song Trainer in Songs, add the file
     pg.evaluate("document.querySelector('[data-play=\"st\"]').click()")
-    pg.wait_for_selector('#spAdd:not([hidden])')
+    pg.wait_for_selector('#spTop', state='visible')
     pg.set_input_files('#spFile', song)
-    pg.wait_for_function("window.__nn.sp().song && document.querySelector('#stSel option').value === '0'", timeout=10000)
-    check('song saved and listed', pg.eval_on_selector_all('#stSel option', 'o => o.length') >= 1)
+    pg.wait_for_function("window.__nn.sp().song && document.querySelector('#spSel option').value === '0'", timeout=10000)
+    check('song saved and listed', pg.eval_on_selector_all('#spSel option', 'o => o.length') >= 1)
     check('chord shown at start', pg.inner_text('#spChord').strip() != '', pg.inner_text('#spChord') + ' / ' + pg.inner_text('#spKeys'))
     lit = pg.eval_on_selector_all('#stKb .tkey.lit', 'k => k.map(x => +x.dataset.m)')
     check('chord keys lit on keyboard', len(lit) >= 2, lit)
@@ -63,9 +63,12 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1500); t1 = pg.evaluate('window.__nn.sp().t'); w1 = time.time()
         return (t1 - t0) / (w1 - w0)
     r100, r50 = rate(100), rate(50)
+    check('song notes silent by default', pg.evaluate('window.__nn.sp().played') == 0 and pg.get_attribute('#spSnd', 'aria-pressed') == 'false')
     check('playing advances at 100%', 0.8 < r100 < 1.2, f'{r100:.2f}x')
     check('speed slider 50% halves timing', 0.4 < r50 < 0.6, f'{r50:.2f}x')
     check('chord changes while playing', pg.evaluate('window.__nn.sp().gi') > 0)
+    pg.click('#spSnd'); pg.evaluate('(() => { const g = window.__nn.sp().song.groups.find(g => g.t > 20); window.__nn.spSeek(g.t - .2); })()'); pg.wait_for_timeout(1200)
+    check('speaker on: song notes play', pg.evaluate('window.__nn.sp().played') > 0, pg.evaluate('window.__nn.sp().played'))
     pg.click('#spPlay'); pg.wait_for_timeout(100)
     check('pause stops the clock', not pg.evaluate('window.__nn.sp().playing'))
     pg.click('#spRestart'); pg.wait_for_timeout(200)
@@ -114,7 +117,28 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('[data-play=\"st\"]').click()")
     pg.wait_for_function("window.__nn.sp().song", timeout=10000)
     check('song kept after reload', True)
+    check('speaker choice kept after reload', pg.evaluate("window.__nn.save().spSound === true"))
+    pg.click('#spSnd')
     check('falling view choice kept after reload', pg.evaluate("window.__nn.save().spView === 'fall' && !document.getElementById('spFall').hidden"))
+    # layout at phone and tablet sizes, both views
+    def layout(w, h, fall):
+        pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(250)
+        if pg.evaluate("document.getElementById('st').classList.contains('fall')") != fall: pg.click('#spViewBtn'); pg.wait_for_timeout(150)
+        pg.evaluate("window.__nn.spSeek(14)"); pg.wait_for_timeout(100)
+        return pg.evaluate('''(() => { const r = e => e.getBoundingClientRect(), $ = id => document.getElementById(id);
+            const tops = [...$('spTop').children].filter(e => e.offsetParent).map(e => Math.round(r(e).top + r(e).height / 2));
+            const fv = !$('spFall').hidden, f = r($('spFall')), k = r($('stKb')), b = r($('spBox'));
+            return {rows: Math.max(...tops) - Math.min(...tops) < 6 ? 1 : 2, top: Math.round(r($('spTop')).height), kb: Math.round(k.height), fall: fv ? Math.round(f.height) : 0,
+                    share: ((fv ? f.height : 0) + k.height) / innerHeight, boxOk: b.bottom <= (fv ? f.top : k.top) + .5, fits: k.bottom <= innerHeight + .5, line: $('spLine').textContent}; })()''')
+    for (w, h, land) in [(915, 412, True), (800, 360, True), (1024, 768, True), (768, 1024, False), (390, 844, False)]:
+        for fall in (True, False):
+            L = layout(w, h, fall); tag = f"{w}x{h} {'rain' if fall else 'hand'}"
+            print(f"  {tag}: topbar {L['top']}px rows={L['rows']} kb {L['kb']}px fall {L['fall']}px share {L['share']:.0%}", flush=True)
+            check(f'{tag}: lyrics/chord above, not covered; keyboard on screen', L['boxOk'] and L['fits'] and L['line'] != '')
+            if land:
+                check(f'{tag}: top bar is one row', L['rows'] == 1)
+                check(f'{tag}: keyboard + fall >= 65% of height', L['share'] >= .65, f"{L['share']:.0%}")
+            pg.screenshot(path=os.path.join(os.environ.get('TEMP', '.'), f"nn_{w}x{h}_{'rain' if fall else 'hand'}.png"))
     # other modes still fine
     pg.evaluate("document.querySelector('.home').click()")
     check('no console errors', not errs, errs[:3])

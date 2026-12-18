@@ -82,6 +82,19 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .stform textarea{min-height:110px;resize:vertical}
 .stform small{color:var(--dim);line-height:1.4}
 .stform .err{color:var(--bad);min-height:1.2em;margin:0;font-weight:700}
+.spbox{margin:0 0 6px;padding:4px 10px;text-align:center;line-height:1.3}
+.spbox[hidden],#spCtl[hidden],#spAdd[hidden],#spDel[hidden],#spFall[hidden]{display:none}
+.spbox p{margin:0;min-height:1.3em}
+.spchord{font:800 15px Nunito,sans-serif;color:var(--dim)}
+#spChord{font:800 17px Nunito,sans-serif;color:var(--gold)}
+.stnotes[hidden]{display:none}
+#spKeys:not(:empty)::before{content:' · '}
+#spLine{font:800 16px Nunito,sans-serif}
+#spLine .w{opacity:.7}#spLine .w.done{opacity:1;color:var(--gold)}
+#spLine .w.now{opacity:1;color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+#spNext{opacity:.45;font:700 13px Nunito,sans-serif}
+.spspd{display:flex;align-items:center;gap:6px;font-weight:800}
+#spSpeed{width:min(160px,34vw);accent-color:var(--gold)}
 
 .disp{font-family:Bungee,Impact,sans-serif;font-weight:400}
 .logo{font:400 clamp(40px,12vw,64px)/1.0 Bungee,Impact,sans-serif;color:var(--gold);text-align:center;margin:8px 0 0;text-shadow:0 4px 0 var(--pink),0 8px 18px rgba(0,0,0,.45)}
@@ -406,7 +419,7 @@ body.tint #netSay{background:var(--bg2);color:var(--ink);border-radius:16px;padd
         <p class="gtag">Famous tunes, scales and chords. Follow the glowing keys.</p>
         <div class="opts">
           <div class="row"><span class="lab">Players</span><div class="chips" data-set="stPlayers"><button class="chip" data-v="1">1</button><button class="chip" data-v="2">2</button><button class="chip" data-v="3">3</button><button class="chip" data-v="4">4</button></div></div>
-          <div class="row"><span class="lab">Learn</span><div class="chips" data-set="stCat"><button class="chip" data-v="tunes">Tunes</button><button class="chip" data-v="scales">Scales</button><button class="chip" data-v="chords">Chords</button><button class="chip" data-v="free">Free play</button></div></div>
+          <div class="row"><span class="lab">Learn</span><div class="chips" data-set="stCat"><button class="chip" data-v="tunes">Tunes</button><button class="chip" data-v="scales">Scales</button><button class="chip" data-v="chords">Chords</button><button class="chip" data-v="songs">Songs</button><button class="chip" data-v="free">Free play</button></div></div>
           <div class="row"><span class="lab">Play on</span><div class="chips" data-set="stInst"><button class="chip" data-v="piano">Piano</button><button class="chip" data-v="trumpet">Trumpet</button></div></div>
           <p class="best" id="stInfo"></p>
         </div>
@@ -469,7 +482,7 @@ body.tint #netSay{background:var(--bg2);color:var(--ink);border-radius:16px;padd
 
   <section class="screen" id="st" hidden>
     <div class="top"><button class="round home" aria-label="Back to games"><svg width="22" height="22" viewBox="0 0 24 24"><use href="#homeIco"/></svg></button><span class="pill" id="stPill" style="background:#d89a00;color:#fff">Tunes</span><button class="round" id="stFingBtn" aria-label="Show which finger to use" aria-pressed="true" style="margin-left:auto">✋</button><span class="score" id="stScore" style="margin-left:0"></span></div>
-    <div class="strow" style="margin-top:10px"><select id="stSel" aria-label="Pick what to learn"></select><button class="again" id="stAdd">+ Add</button></div>
+    <div class="strow" style="margin-top:10px"><select id="stSel" aria-label="Pick what to learn"></select><button class="again" id="stAdd">+ Add</button><button class="again" id="spAdd" hidden>+ Add song</button><button class="round" id="spDel" aria-label="Delete this song" hidden>🗑</button><input type="file" id="spFile" accept=".kar,.mid,.midi" hidden></div>
     <div class="stnotes" id="stNotes"></div>
     <div class="stage">
       <svg class="sthand" id="stHand" viewBox="0 0 124 96" aria-hidden="true">
@@ -484,7 +497,10 @@ body.tint #netSay{background:var(--bg2);color:var(--ink);border-radius:16px;padd
       <p class="stfing" id="stFing"></p>
       <p class="say" id="stSay" aria-live="polite">Tap Hear it</p>
       <div class="strow"><button class="again" id="stHear">Hear it</button><button class="again" id="stRestart">Start over</button></div>
+      <div class="strow" id="spCtl" hidden><button class="again" id="spPlay">▶ Play</button><button class="again" id="spRestart">⟲ Restart</button><label class="spspd">Speed <input type="range" id="spSpeed" min="25" max="150" step="5" value="100" aria-label="Song speed"><span id="spSpdTxt">100%</span></label></div>
     </div>
+    <div id="spFall" hidden></div><!-- room for the falling-notes view later: bars fall onto the keyboard, chord/note name at each bar's tip -->
+    <div class="spbox" id="spBox" hidden><p class="spchord"><b id="spChord"></b><span id="spKeys"></span></p><p id="spLine"></p><p id="spNext"></p></div>
     <div class="stkb" id="stKb"></div>
     <div class="sttp" id="stTp" hidden>
       <div class="valves"><button class="valve" data-v="1" aria-pressed="false" aria-label="Valve 1">1</button><button class="valve" data-v="2" aria-pressed="false" aria-label="Valve 2">2</button><button class="valve" data-v="3" aria-pressed="false" aria-label="Valve 3">3</button></div>
@@ -670,7 +686,7 @@ function migrate(s){
   ['pq','sm','ed','st'].forEach(g => { const k = g + 'Players'; if(!['1','2','3','4'].includes(out[k]) && !(k === 'edPlayers' && out[k] === 'vs')) out[k] = '1'; });
   if(!['2','3','4'].includes(out.bkPlayers)) out.bkPlayers = '2';
   out.card = Math.min(5, Math.max(0, out.card|0)); out.netClock = Math.min(99, Math.max(1, out.netClock|0 || 5)); out.mute = !!out.mute;
-  if(!['tunes','scales','chords','free'].includes(out.stCat)) out.stCat = 'tunes';
+  if(!['tunes','scales','chords','songs','free'].includes(out.stCat)) out.stCat = 'tunes';
   out.stMine = Array.isArray(out.stMine) ? out.stMine.filter(x => x && typeof x.name === 'string' && typeof x.notes === 'string').slice(0, 100) : [];
   if(!out.stPick || typeof out.stPick !== 'object') out.stPick = {};
   if(!out.stDone || typeof out.stDone !== 'object') out.stDone = {};
@@ -935,9 +951,11 @@ function paintPicker(){
   $('smInfo').textContent = save.smPlayers !== '1' ? `${save.smPlayers} players · pass the device` : (b ? `Best: ${b} turns on ${save.smSize}` : `${SM_SIZES[save.smSize].length} pairs · fewest turns wins`);
   const chordChip = document.querySelector('[data-set="stCat"] [data-v="chords"]');
   if(chordChip) chordChip.hidden = save.stInst === 'trumpet';
-  if(save.stInst === 'trumpet' && save.stCat === 'chords') save.stCat = 'tunes';
-  const sl = stList(save.stCat), sd = sl.filter(x => save.stDone[stKey(save.stCat, x)]).length;
-  $('stInfo').textContent = save.stCat === 'free' ? 'Play anything: tap the keys or use a real keyboard' : save.stPlayers !== '1' ? `${save.stPlayers} players pass the song around, on piano` : `${sl.length} to learn · ${sd} done`;
+  const songChip = document.querySelector('[data-set="stCat"] [data-v="songs"]');
+  if(songChip) songChip.hidden = save.stInst === 'trumpet';
+  if(save.stInst === 'trumpet' && (save.stCat === 'chords' || save.stCat === 'songs')) save.stCat = 'tunes';
+  const sl = save.stCat === 'songs' ? [] : stList(save.stCat), sd = sl.filter(x => save.stDone[stKey(save.stCat, x)]).length;
+  $('stInfo').textContent = save.stCat === 'free' ? 'Play anything: tap the keys or use a real keyboard' : save.stCat === 'songs' ? 'Play along with your own .kar or .mid songs' : save.stPlayers !== '1' ? `${save.stPlayers} players pass the song around, on piano` : `${sl.length} to learn · ${sd} done`;
   document.querySelectorAll('[data-set]').forEach(g => g.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.v === save[g.dataset.set])));
 }
 /* endless loop: the cards never move in the page, only their flex order turns, so there is always a neighbor on both sides */
@@ -1174,10 +1192,13 @@ function stPaint(){
   const cur = box.children[Math.min(st.pos, st.steps.length - 1)];
   if(cur) box.scrollTo({left: cur.offsetLeft - box.clientWidth / 2 + cur.clientWidth / 2, behavior: 'smooth'});
   $('stScore').textContent = `${Math.min(st.pos, st.steps.length)}/${st.steps.length}`;
+  if(st.cat === 'songs') spPaint(true);
 }
 function stFill(){
   const fr = st.cat === 'free';
   ['stSel', 'stNotes', 'stScore', 'stHear', 'stRestart', 'stFingBtn'].forEach(id => { const e = $(id); if(e) e.hidden = fr; });
+  spShow(st.cat === 'songs');
+  if(st.cat === 'songs'){ clearTimers(); st.demo = false; st.item = null; st.steps = []; st.pos = 0; st.got = new Set(); $('stAdd').hidden = true; $('stPill').textContent = 'Songs'; spList(); return; }
   if(fr){
     clearTimers(); st.demo = false; st.item = null; st.steps = []; st.pos = 0; st.got = new Set(); $('stAdd').hidden = true;
     $('stPill').textContent = 'Free play' + (stTp() ? ' 🎺' : ''); $('stSay').textContent = 'Play anything!'; $('stFing').textContent = '';
@@ -1190,6 +1211,7 @@ function stFill(){
   stLoad(pick);
 }
 function stLoad(i){
+  if(st.cat === 'songs') return spLoad(i);
   clearTimers(); st.demo = false;
   const list = stList(st.cat); st.item = list[i]; save.stPick[stPk(st.cat)] = i; persist();
   try { st.steps = stParse(st.item.notes); stFingers(st.steps, st.item.fingers); } catch(e) { st.steps = []; }
@@ -1286,11 +1308,188 @@ function stSaveForm(){
   $('stForm').hidden = true; stFill(); toast('Saved ' + name);
 }
 async function startSt(){
-  if(stTp() && save.stCat === 'chords') save.stCat = 'tunes';
+  if(stTp() && (save.stCat === 'chords' || save.stCat === 'songs')) save.stCat = 'tunes';
   st.cat = save.stCat; st.vd = new Set(); show('st'); stBuildKb();
   const fr = st.cat === 'free';
   $('stKb').hidden = stTp() && !fr; $('stTp').hidden = !stTp() || fr; if(stTp() || fr) $('stHand').toggleAttribute('hidden', true); $('stFingBtn').setAttribute('aria-pressed', save.stFingers); stFill();
   try { await initAudio(); } catch(e) {}
+}
+
+/* ---------- Songs: play along with your own .kar / .mid files ---------- */
+/* Standard MIDI File reader: notes (with tempo changes), lyrics (.kar "\" = new verse, "/" = new line), chord cue points on a track named "Chords" */
+function midiParse(buf){
+  const u8 = new Uint8Array(buf), d = new DataView(buf), str = (o, n) => String.fromCharCode(...u8.subarray(o, o + n));
+  const txt = a => { try { return new TextDecoder('utf-8', {fatal:true}).decode(a); } catch(e) { return String.fromCharCode(...a); } };
+  let p = 0;
+  if(str(0, 4) === 'RIFF'){ p = 12; while(p + 8 <= u8.length && str(p, 4) !== 'data') p += 8 + d.getUint32(p + 4, true); p += 8; }
+  if(str(p, 4) !== 'MThd') throw 'That is not a MIDI song file';
+  const ntr = d.getUint16(p + 10), div = d.getUint16(p + 12);
+  p += 8 + d.getUint32(p + 4);
+  const tracks = [];
+  while(tracks.length < ntr && p + 8 <= u8.length){
+    const id = str(p, 4), len = d.getUint32(p + 4), end = Math.min(u8.length, p + 8 + len);
+    let q = p + 8; p = end;
+    if(id !== 'MTrk') continue;
+    const tr = {name:'', ev:[]}; let tick = 0, rs = 0;
+    const vlq = () => { let v = 0, b; do { b = u8[q++]; v = v * 128 + (b & 0x7f); } while(b & 0x80 && q < end); return v; };
+    while(q < end){
+      tick += vlq(); let s = u8[q];
+      if(s & 0x80) q++; else if(rs) s = rs; else break;
+      if(s === 0xFF){
+        const ty = u8[q++], n = vlq(), data = u8.subarray(q, q + n); q += n;
+        if(ty === 0x2F) break;
+        if(ty === 0x51 && n === 3) tr.ev.push({tick, tempo:(data[0] << 16) | (data[1] << 8) | data[2]});
+        else if(ty >= 1 && ty <= 7){ const t = txt(data); tr.ev.push({tick, meta:ty, t}); if(ty === 3 && !tr.name) tr.name = t.trim(); }
+      } else if(s === 0xF0 || s === 0xF7){ q += vlq(); rs = 0; }
+      else {
+        rs = s; const hi = s & 0xF0, ch = s & 15, a = u8[q++], b = hi === 0xC0 || hi === 0xD0 ? 0 : u8[q++];
+        if(hi === 0x90 && b > 0) tr.ev.push({tick, on:a, ch}); else if(hi === 0x80 || hi === 0x90) tr.ev.push({tick, off:a, ch});
+      }
+    }
+    tracks.push(tr);
+  }
+  /* ticks to seconds, following every tempo change */
+  const tempos = tracks.flatMap(tr => tr.ev.filter(e => e.tempo)).sort((a, b) => a.tick - b.tick);
+  const segs = [{tick:0, sec:0, us:500000}];
+  for(const e of tempos){ const l = segs[segs.length - 1]; segs.push({tick:e.tick, sec:l.sec + (e.tick - l.tick) * l.us / 1e6 / div, us:e.tempo}); }
+  const sec = div & 0x8000 ? (t => t / ((256 - (div >> 8)) * (div & 0xff))) : (t => { let s = segs[0]; for(const g of segs){ if(g.tick <= t) s = g; else break; } return s.sec + (t - s.tick) * s.us / 1e6 / div; });
+  /* notes (drums on channel 10 left out) */
+  const notes = [];
+  for(const tr of tracks){
+    const open = {};
+    for(const e of tr.ev){
+      if(e.on !== undefined && e.ch !== 9){ const n = {t:sec(e.tick), d:0, m:e.on}; notes.push(n); (open[e.ch * 128 + e.on] ||= []).push(n); }
+      else if(e.off !== undefined){ const n = (open[e.ch * 128 + e.off] || []).shift(); if(n) n.d = sec(e.tick) - n.t; }
+    }
+  }
+  notes.sort((a, b) => a.t - b.t || a.m - b.m);
+  /* lyrics: the "Words" track of a .kar, else lyric events (0x05) */
+  const words = tracks.find(tr => /^words$/i.test(tr.name));
+  let lyr = words ? words.ev.filter(e => e.meta === 1 && !e.t.startsWith('@')) : tracks.flatMap(tr => tr.ev.filter(e => e.meta === 5));
+  lyr = lyr.map(e => ({t:sec(e.tick), x:e.t})).sort((a, b) => a.t - b.t);
+  const lines = []; let line = null, brk = true;
+  for(const {t, x} of lyr){
+    let w = x; if(/^[\\/]/.test(w)){ brk = true; w = w.slice(1); }
+    const endBrk = /[\r\n]$/.test(w); w = w.replace(/[\r\n]/g, '');
+    if(w.trim()){
+      if(brk || !line){ line = {t, words:[]}; lines.push(line); brk = false; }
+      line.words.push({t, x: line.words.length ? w : w.trimStart()});
+    }
+    if(endBrk) brk = true;
+  }
+  /* chords: cue points (0x07) on the "Chords" track, like "A#m  (C# F A#)" */
+  const ct = tracks.find(tr => /^chords$/i.test(tr.name));
+  const cues = (ct ? ct.ev : tracks.flatMap(tr => tr.ev)).filter(e => e.meta === 7).map(e => ({t:sec(e.tick), label:e.t.trim()})).filter(c => c.label).sort((a, b) => a.t - b.t);
+  const title = (tracks.flatMap(tr => tr.ev).find(e => e.meta === 1 && /^@T/.test(e.t)) || {}).t;
+  const end = Math.max(0, ...notes.map(n => n.t + n.d), ...lyr.map(l => l.t), ...cues.map(c => c.t));
+  return {notes, lines, cues, end, title: title ? title.slice(2).trim() : ''};
+}
+const SP_PC = {C:0, D:2, E:4, F:5, G:7, A:9, B:11};
+/* fit a parsed song onto the 2-octave keyboard and group its notes into chords */
+function spPrep(raw){
+  const ms = raw.notes.map(n => n.m); let shift = 0, best = -1;
+  for(let k = -6; k <= 6; k++){ const n = ms.filter(m => m + 12 * k >= ST_LO && m + 12 * k <= ST_HI).length; if(n > best || (n === best && Math.abs(k) < Math.abs(shift / 12))){ best = n; shift = 12 * k; } }
+  const fold = m => { m += shift; while(m < ST_LO) m += 12; while(m > ST_HI) m -= 12; return m; };
+  const groups = [];
+  for(const n of raw.notes){ const g = groups[groups.length - 1]; if(g && n.t - g.t < .03){ if(!g.ms.includes(fold(n.m))) g.ms.push(fold(n.m)); g.d = Math.max(g.d, n.d); } else groups.push({t:n.t, d:n.d, ms:[fold(n.m)]}); }
+  groups.forEach((g, i) => { const nx = groups[i + 1]; if(g.d < .1) g.d = Math.min(4, (nx ? nx.t : g.t + 1) - g.t); });
+  const cues = raw.cues.map(c => {
+    const name = c.label.split('(')[0].trim() || c.label, inner = (/\(([^)]*)\)/.exec(c.label) || [])[1] || '';
+    const pcs = inner.trim().split(/\s+/).map(x => { const m = /^([A-G])([#b♯♭]?)$/.exec(x); return m ? (SP_PC[m[1]] + (m[2] === '#' || m[2] === '♯' ? 1 : m[2] ? -1 : 0) + 12) % 12 : null; }).filter(x => x !== null);
+    const g = groups.find(g => Math.abs(g.t - c.t) < .05);
+    let keys = g && pcs.length && pcs.every(pc => g.ms.some(m => m % 12 === pc)) ? g.ms.filter(m => pcs.includes(m % 12)).sort((a, b) => a - b) : [];
+    if(!keys.length && pcs.length){ let prev = ST_LO - 1; keys = pcs.map(pc => { let m = ST_LO + pc; while(m <= prev) m += 12; prev = m; return m; }); }
+    const fs = keys.length ? (s => (stFingers([s]), s.fingers))({notes:keys.map(midi => ({midi})), dur:1}) : [];
+    return {t:c.t, label:c.label, name, inner, keys, fs};
+  });
+  return {groups, cues, lines:raw.lines, end:raw.end, shift, count:raw.notes.length, title:raw.title};
+}
+/* songs live on this device only, in IndexedDB */
+function spDb(){ return new Promise((res, rej) => { const r = indexedDB.open('noteNinjasSongs', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', {keyPath:'id', autoIncrement:true}); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function spTx(mode, fn){ const db = await spDb(); return new Promise((res, rej) => { const tx = db.transaction('songs', mode), r = fn(tx.objectStore('songs')); tx.oncomplete = () => { db.close(); res(r && r.result); }; tx.onerror = () => { db.close(); rej(tx.error); }; }); }
+const sp = {list:[], song:null, id:null, t:0, gi:0, playing:false, speed:1, raf:0, last:0, ci:-2, li:-2, wi:-2};
+function spShow(on){
+  ['spBox', 'spCtl', 'spAdd', 'spDel'].forEach(id => $(id).hidden = !on);
+  ['stNotes', 'stHear', 'stRestart'].forEach(id => { if(on) $(id).hidden = true; });
+  if(!on) spPause();
+}
+async function spList(pickId){
+  try { sp.list = (await spTx('readonly', s => s.getAll())) || []; } catch(e) { sp.list = []; toast('Songs can\'t be saved on this device'); }
+  const esc = x => x.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let pick = sp.list.findIndex(x => x.id === (pickId ?? save.spPick)); if(pick < 0) pick = 0;
+  $('stSel').innerHTML = sp.list.length ? sp.list.map((x, i) => `<option value="${i}"${i === pick ? ' selected' : ''}>${esc(x.name)}</option>`).join('') : '<option>No songs yet. Tap + Add song</option>';
+  $('spDel').hidden = !sp.list.length; $('spPlay').disabled = $('spRestart').disabled = !sp.list.length;
+  if(sp.list.length) spLoad(pick);
+  else { spPause(); sp.song = null; $('spChord').textContent = ''; $('spKeys').textContent = ''; $('spLine').textContent = ''; $('spNext').textContent = ''; $('stScore').textContent = ''; $('stSay').textContent = 'Add a .kar or .mid song file'; stHand([]); }
+}
+function spLoad(i){
+  spPause(); const x = sp.list[i]; if(!x) return;
+  try { sp.song = spPrep(midiParse(x.bytes)); } catch(e) { sp.song = null; toast(String(e)); return; }
+  sp.id = x.id; save.spPick = x.id; persist();
+  sp.t = 0; sp.gi = 0; sp.ci = sp.li = sp.wi = -2;
+  $('stSay').textContent = 'Tap Play and sing along'; spPaint(true);
+}
+async function spAddFile(f){
+  if(f.size > 2e6){ toast('That file is too big for a song'); return; }
+  try {
+    const bytes = await f.arrayBuffer(), raw = midiParse(bytes);
+    if(!raw.notes.length && !raw.lines.length) throw 'No notes or words in that file';
+    const name = (f.name.replace(/\.(kar|midi?)$/i, '').replace(/_/g, ' ').trim() || raw.title || 'My song').slice(0, 60);
+    const id = await spTx('readwrite', s => s.add({name, bytes, added:Date.now()}));
+    toast('Added ' + name); await spList(id);
+  } catch(e) { toast(typeof e === 'string' ? e : 'I couldn\'t read that song file'); }
+}
+async function spDelete(){
+  const x = sp.list.find(y => y.id === sp.id); if(!x || !confirm(`Delete "${x.name}" from this device?`)) return;
+  spPause(); await spTx('readwrite', s => s.delete(x.id)); toast('Deleted ' + x.name); spList();
+}
+function spSetSpeed(v){ sp.speed = v / 100; $('spSpdTxt').textContent = v + '%'; }
+function spSeek(t){ sp.t = Math.max(0, t); sp.gi = sp.song ? sp.song.groups.findIndex(g => g.t >= sp.t - .001) : 0; if(sp.gi < 0) sp.gi = sp.song.groups.length; spPaint(); }
+async function spPlay(){
+  if(!sp.song || sp.playing) return;
+  try { await initAudio(); } catch(e) {}
+  if(sp.t >= sp.song.end + .5) spSeek(0);
+  sp.playing = true; sp.last = performance.now(); $('spPlay').textContent = '⏸ Pause'; $('stSay').textContent = '';
+  cancelAnimationFrame(sp.raf); sp.raf = requestAnimationFrame(spTick);
+}
+function spPause(){ if(!sp.playing) return; sp.playing = false; cancelAnimationFrame(sp.raf); $('spPlay').textContent = '▶ Play'; }
+function spToggle(){ sp.playing ? spPause() : spPlay(); }
+function spRestart(){ spSeek(0); if(!sp.playing) spPlay(); }
+function spTick(now){
+  if(!sp.playing) return;
+  if($('st').hidden || st.cat !== 'songs'){ spPause(); return; }
+  sp.t += Math.min(.25, (now - sp.last) / 1000) * sp.speed; sp.last = now;
+  const gs = sp.song.groups;
+  while(sp.gi < gs.length && gs[sp.gi].t <= sp.t){ const g = gs[sp.gi++]; if(sp.t - g.t < .25) stSound(g.ms, g.d / sp.speed * 1000 / ST_BEAT, true); }
+  spPaint();
+  if(sp.t > sp.song.end + .5){ spPause(); $('stSay').textContent = 'You played it!'; later(() => SFX.win(), 300); return; }
+  sp.raf = requestAnimationFrame(spTick);
+}
+const spMmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const spLast = (arr, t) => { let i = -1; for(let k = 0; k < arr.length && arr[k].t <= t + .001; k++) i = k; return i; };
+function spPaint(force){
+  const s = sp.song; if(!s) return;
+  $('stScore').textContent = `${spMmss(sp.t)} / ${spMmss(s.end)}`;
+  /* chord: big name, its keys underneath, keys lit on the keyboard, fingers on the hand */
+  const ci = s.cues.length ? Math.max(0, spLast(s.cues, sp.t)) : -1;
+  if(force || ci !== sp.ci){
+    sp.ci = ci; const c = s.cues[ci];
+    $('spChord').textContent = c ? c.name : ''; $('spKeys').textContent = c ? c.inner : '';
+    document.querySelectorAll('#stKb .tkey').forEach(k => k.classList.toggle('lit', !!c && c.keys.includes(+k.dataset.m)));
+    stHand(c ? c.fs : []);
+  }
+  /* lyrics: current line with the sung words lit, the next line faint below */
+  let li = spLast(s.lines, sp.t);
+  const L = s.lines[li];
+  if(L && sp.t > L.words[L.words.length - 1].t + 6 && !(s.lines[li + 1] && s.lines[li + 1].t - sp.t < 2)) li = -1;
+  const wi = li >= 0 ? spLast(s.lines[li].words, sp.t) : -1;
+  if(force || li !== sp.li){
+    sp.li = li; const cur = s.lines[li], nx = s.lines[li < 0 ? spLast(s.lines, sp.t) + 1 : li + 1];
+    $('spLine').innerHTML = cur ? cur.words.map(w => `<span class="w">${w.x.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</span>`).join('') : '';
+    $('spNext').textContent = nx ? nx.words.map(w => w.x).join('') : '';
+    sp.wi = -2;
+  }
+  if(wi !== sp.wi){ sp.wi = wi; [...$('spLine').children].forEach((e, k) => { e.classList.toggle('done', k < wi); e.classList.toggle('now', k === wi); }); }
 }
 
 /* ---------- Pitch Quest ---------- */
@@ -1687,7 +1886,7 @@ function startHot(game, n){
   net.set('rooms/HERE/state', hostStart(room));
 }
 const isHost = () => hot || room.host === net.uid;
-function hotSong(){ const c = save.stCat === 'free' ? 'tunes' : save.stCat, l = stListAll(c), i = Math.min(l.length - 1, save.stPick[c] | 0); return {name:l[i].name, notes:l[i].notes}; }
+function hotSong(){ const c = save.stCat === 'free' || save.stCat === 'songs' ? 'tunes' : save.stCat, l = stListAll(c), i = Math.min(l.length - 1, save.stPick[c] | 0); return {name:l[i].name, notes:l[i].notes}; }
 async function netInit(){
   if(net) return net;
   net = location.search.includes('net=local') ? localBackend() : await fbBackend();
@@ -2253,7 +2452,7 @@ function start(data){
     const nb = e.target.closest('[data-net]'); if(nb) return nb.dataset.net === 'create' ? createRoom() : joinRoom($('joinCode').value);
     const pl = e.target.closest('[data-play]'); if(!pl) return;
     const g = pl.dataset.play;
-    const n = save[g + 'Players']; if(+n > 1 && !(g === 'st' && save.stCat === 'free')) return startHot(g, n);
+    const n = save[g + 'Players']; if(+n > 1 && !(g === 'st' && (save.stCat === 'free' || save.stCat === 'songs'))) return startHot(g, n);
     if(g === 'pq') startPq(); else if(g === 'sm') startSm(); else if(g === 'st') startSt(); else if(save.edPlayers === 'vs') startDuel(); else startEdSolo();
   });
   $('prev').addEventListener('click', () => { stopTour(); stopGlide(); goCard(activeCard-1); });
@@ -2293,16 +2492,22 @@ function start(data){
   $('stFingBtn').addEventListener('click', () => { save.stFingers = !save.stFingers; persist(); $('stFingBtn').setAttribute('aria-pressed', save.stFingers); stPaint(); });
   $('stCancel').addEventListener('click', () => $('stForm').hidden = true);
   $('stSave').addEventListener('click', stSaveForm);
+  $('spAdd').addEventListener('click', () => $('spFile').click());
+  $('spFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f) spAddFile(f); });
+  $('spDel').addEventListener('click', spDelete);
+  $('spPlay').addEventListener('click', spToggle);
+  $('spRestart').addEventListener('click', spRestart);
+  $('spSpeed').addEventListener('input', e => spSetSpeed(+e.target.value));
   $('smGrid').addEventListener('click', e => { const c = e.target.closest('.card'); if(c) smTap(+c.dataset.i); });
   $('edGrid').addEventListener('click', e => { const b = e.target.closest('.ib'); if(b) edAnswer(b); });
   $('duel').addEventListener('pointerdown', e => { const b = e.target.closest('.ib'); if(b){ e.preventDefault(); duelTap(b); } });
   $('duel').addEventListener('keydown', e => { const b = e.target.closest('.ib'); if(b && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); duelTap(b); } });
   $('ovGo').addEventListener('click', () => { clearTimers(); $('over').hidden = true; const f = ovGo; ovGo = null; if(f) f(); });
   $('ovAlt').addEventListener('click', () => { $('over').hidden = true; const f = ovAlt; ovAlt = null; if(f) f(); });
-  document.addEventListener('visibilitychange', () => { if(document.hidden) stopMusic(); else { if(roomCode) wake(true); if(ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if(!$('picker').hidden) startMusic(); } });
+  document.addEventListener('visibilitychange', () => { if(document.hidden){ stopMusic(); spPause(); } else { if(roomCode) wake(true); if(ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if(!$('picker').hidden) startMusic(); } });
   document.addEventListener('pointerdown', () => { if(ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if(silentEl && silentEl.paused) silentEl.play().catch(() => {}); }, true);
   window.claude?.hot?.snapshot?.(() => ({save}));
-  if(location.search.includes('nntest')) window.__nn = {bk:() => [bkTaps.slice(), bkTaps.st], host:() => H, hot:() => hot, startHot, room:() => room, net:() => net, pq:() => pq, sm:() => sm, ed:() => ed, duel:() => duel, save:() => save, music:() => music.on};
+  if(location.search.includes('nntest')) window.__nn = {bk:() => [bkTaps.slice(), bkTaps.st], host:() => H, hot:() => hot, startHot, room:() => room, net:() => net, pq:() => pq, sm:() => sm, ed:() => ed, duel:() => duel, save:() => save, sp:() => sp, midiParse, spSeek, music:() => music.on};
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

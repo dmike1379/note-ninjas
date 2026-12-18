@@ -109,8 +109,17 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #spLine .w{opacity:.7}#spLine .w.done{opacity:1;color:var(--gold)}
 #spLine .w.now{opacity:1;color:var(--gold);text-decoration:underline;text-underline-offset:3px}
 #spNext{opacity:.45;font:700 12px Nunito,sans-serif}
-.spspd{display:flex;align-items:center;gap:4px;font:800 13px Nunito,sans-serif}
-#spSpeed{width:84px;accent-color:var(--gold)}
+.spspd{display:flex;align-items:center;gap:2px;font:800 14px Nunito,sans-serif}
+#spSpdTxt{min-width:42px;text-align:center}
+#spLine,#spNext{display:none}   /* lyrics hidden for now; a setting can bring them back */
+#st.songs{position:relative}
+#st.songs.fall #spRow{display:none}   /* rain mode: chord names ride at the bar tips instead */
+#st.songs.fall #spTop{position:absolute;top:0;left:0;right:0;z-index:3;pointer-events:none}
+#st.songs.fall #spTop>*,#st.songs.fall #spTop .spspd>*{pointer-events:auto}
+#st.songs.fall #spTop .round,#st.songs.fall #spSel{background:rgba(10,44,34,.72)}
+#st.songs.fall #spTop .round[aria-pressed=true]{background:var(--gold)}
+#st.songs.fall #spTime,#st.songs.fall #spSpdTxt{text-shadow:0 1px 3px #000,0 0 6px #000}
+#st.songs.fall #spFall:not([hidden]){margin-top:calc(-1 * max(12px, env(safe-area-inset-top)));pointer-events:none}
 
 .disp{font-family:Bungee,Impact,sans-serif;font-weight:400}
 .logo{font:400 clamp(40px,12vw,64px)/1.0 Bungee,Impact,sans-serif;color:var(--gold);text-align:center;margin:8px 0 0;text-shadow:0 4px 0 var(--pink),0 8px 18px rgba(0,0,0,.45)}
@@ -503,7 +512,7 @@ body.tint #netSay{background:var(--bg2);color:var(--ink);border-radius:16px;padd
   </section>
 
   <section class="screen" id="st" hidden>
-    <div id="spTop"><button class="round home" aria-label="Back to games"><svg width="20" height="20" viewBox="0 0 24 24"><use href="#homeIco"/></svg></button><select id="spSel" aria-label="Pick a song"></select><button class="round" id="spAdd" aria-label="Add a song">＋</button><button class="round" id="spDel" aria-label="Delete this song">🗑</button><button class="round" id="spPlay" aria-label="Play">▶</button><button class="round" id="spRestart" aria-label="Restart">⟲</button><label class="spspd" aria-label="Song speed"><input type="range" id="spSpeed" min="25" max="150" step="5" value="100"><span id="spSpdTxt">100%</span></label><button class="round" id="spSnd" aria-label="Hear the song" aria-pressed="false">🔇</button><button class="round" id="spViewBtn" aria-label="Falling notes or hand" aria-pressed="false">🌧</button><span id="spTime"></span><input type="file" id="spFile" accept=".kar,.mid,.midi" hidden></div>
+    <div id="spTop"><button class="round home" aria-label="Back to games"><svg width="20" height="20" viewBox="0 0 24 24"><use href="#homeIco"/></svg></button><select id="spSel" aria-label="Pick a song"></select><button class="round" id="spAdd" aria-label="Add a song">＋</button><button class="round" id="spDel" aria-label="Delete this song">🗑</button><button class="round" id="spPlay" aria-label="Play">▶</button><button class="round" id="spRestart" aria-label="Restart">⟲</button><span class="spspd"><button class="round" id="spSlow" aria-label="Slower">▼</button><span id="spSpdTxt" aria-live="polite">100%</span><button class="round" id="spFast" aria-label="Faster">▲</button></span><button class="round" id="spSnd" aria-label="Hear the song" aria-pressed="false">🔇</button><button class="round" id="spViewBtn" aria-label="Falling notes or hand" aria-pressed="false">🌧</button><span id="spTime"></span><input type="file" id="spFile" accept=".kar,.mid,.midi" hidden></div>
     <div class="top"><button class="round home" aria-label="Back to games"><svg width="22" height="22" viewBox="0 0 24 24"><use href="#homeIco"/></svg></button><span class="pill" id="stPill" style="background:#d89a00;color:#fff">Tunes</span><button class="round" id="stFingBtn" aria-label="Show which finger to use" aria-pressed="true" style="margin-left:auto">✋</button><span class="score" id="stScore" style="margin-left:0"></span></div>
     <div class="strow" style="margin-top:10px"><select id="stSel" aria-label="Pick what to learn"></select><button class="again" id="stAdd">+ Add</button></div>
     <div class="stnotes" id="stNotes"></div>
@@ -1521,7 +1530,9 @@ async function spDelete(){
   const x = sp.list.find(y => y.id === sp.id); if(!x || !confirm(`Delete "${x.name}" from this device?`)) return;
   spPause(); await spTx('readwrite', s => s.delete(x.id)); toast('Deleted ' + x.name); spList();
 }
+const SP_SPEEDS = [25, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150];
 function spSetSpeed(v){ sp.speed = v / 100; $('spSpdTxt').textContent = v + '%'; }
+function spStep(d){ const v = Math.round(sp.speed * 100), i = SP_SPEEDS.findIndex(x => x >= v); spSetSpeed(SP_SPEEDS[Math.max(0, Math.min(SP_SPEEDS.length - 1, (i < 0 ? SP_SPEEDS.length - 1 : i) + d))]); }
 function spSeek(t){ sp.t = Math.max(0, t); sp.gi = sp.song ? sp.song.groups.findIndex(g => g.t >= sp.t - .001) : 0; if(sp.gi < 0) sp.gi = sp.song.groups.length; spPaint(); }
 async function spPlay(){
   if(!sp.song || sp.playing) return;
@@ -2581,7 +2592,8 @@ function start(data){
   if(window.ResizeObserver) new ResizeObserver(() => spDraw()).observe($('spFall'));
   $('spPlay').addEventListener('click', spToggle);
   $('spRestart').addEventListener('click', spRestart);
-  $('spSpeed').addEventListener('input', e => spSetSpeed(+e.target.value));
+  $('spSlow').addEventListener('click', () => spStep(-1));
+  $('spFast').addEventListener('click', () => spStep(1));
   $('smGrid').addEventListener('click', e => { const c = e.target.closest('.card'); if(c) smTap(+c.dataset.i); });
   $('edGrid').addEventListener('click', e => { const b = e.target.closest('.ib'); if(b) edAnswer(b); });
   $('duel').addEventListener('pointerdown', e => { const b = e.target.closest('.ib'); if(b){ e.preventDefault(); duelTap(b); } });

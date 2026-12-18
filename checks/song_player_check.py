@@ -54,10 +54,24 @@ with sync_playwright() as p:
     after = pg.inner_text('#spLine').strip(); now = pg.eval_on_selector_all('#spLine .w.now', 'w => w.map(x => x.textContent)')
     check('no lyric line before bar 5', before == '', repr(before))
     check('first lyric line shows at bar 5', after == r['line0'] and now, f'{after!r} now={now}')
-    check('next line shown faintly', pg.inner_text('#spNext').strip() != '', pg.inner_text('#spNext'))
+    check('next line computed (hidden for now)', pg.evaluate("document.getElementById('spNext').textContent") != '')
+    check('lyrics not visible', pg.evaluate("['spLine','spNext'].every(i => getComputedStyle(document.getElementById(i)).display === 'none')"))
+    # speed arrows: step 10%, clamp at 25% and 150%
+    for _ in range(20): pg.click('#spSlow')
+    lo = pg.inner_text('#spSpdTxt')
+    pg.click('#spFast'); one = pg.inner_text('#spSpdTxt')
+    for _ in range(20): pg.click('#spFast')
+    hi = pg.inner_text('#spSpdTxt')
+    for _ in range(5): pg.click('#spSlow')
+    check('speed arrows clamp 25%..150% and step 10%', (lo, one, hi, pg.inner_text('#spSpdTxt')) == ('25%', '30%', '150%', '100%'), (lo, one, hi))
     # speed: song time per real second at 100% and at 50%
+    def set_speed(pct):
+        for _ in range(20):
+            v = int(pg.inner_text('#spSpdTxt').rstrip('%'))
+            if v == pct: return
+            pg.click('#spFast' if v < pct else '#spSlow')
     def rate(pct):
-        pg.evaluate(f"(() => {{ const s = document.getElementById('spSpeed'); s.value = {pct}; s.dispatchEvent(new Event('input')); }})()")
+        set_speed(pct)
         pg.evaluate("window.__nn.spSeek(10)"); pg.click('#spPlay') if not pg.evaluate('window.__nn.sp().playing') else None
         pg.wait_for_timeout(300); t0 = pg.evaluate('window.__nn.sp().t'); w0 = time.time()
         pg.wait_for_timeout(1500); t1 = pg.evaluate('window.__nn.sp().t'); w1 = time.time()
@@ -97,7 +111,7 @@ with sync_playwright() as p:
     r0 = bar(bt)
     check('on time: bar bottom meets the keys', abs(r0['y1'] - r0['H']) < 0.5, f"{r0['y1']:.1f} vs {r0['H']:.1f}")
     def fall(pct):
-        pg.evaluate(f"(() => {{ const s = document.getElementById('spSpeed'); s.value = {pct}; s.dispatchEvent(new Event('input')); }})()")
+        set_speed(pct)
         bar(bt - 2.5); pg.click('#spPlay'); pg.wait_for_timeout(200)
         a = pg.evaluate(f"window.__nn.spBarRect(window.__nn.sp().song.bars[{bi}], window.__nn.spGeom()).y1"); w0 = time.time()
         pg.wait_for_timeout(800)
@@ -129,15 +143,18 @@ with sync_playwright() as p:
             const tops = [...$('spTop').children].filter(e => e.offsetParent).map(e => Math.round(r(e).top + r(e).height / 2));
             const fv = !$('spFall').hidden, f = r($('spFall')), k = r($('stKb')), b = r($('spBox'));
             return {rows: Math.max(...tops) - Math.min(...tops) < 6 ? 1 : 2, top: Math.round(r($('spTop')).height), kb: Math.round(k.height), fall: fv ? Math.round(f.height) : 0,
-                    share: ((fv ? f.height : 0) + k.height) / innerHeight, boxOk: b.bottom <= (fv ? f.top : k.top) + .5, fits: k.bottom <= innerHeight + .5, line: $('spLine').textContent}; })()''')
+                    share: ((fv ? f.height : 0) + k.height) / innerHeight, fallTop: fv ? f.top : null, fits: k.bottom <= innerHeight + .5,
+                    boxOk: fv ? getComputedStyle($('spRow')).display === 'none' : (b.bottom <= k.top + .5 && $('spChord').textContent !== ''),
+                    tap: ['spPlay', 'spFast', 'spViewBtn', 'spSel'].every(id => { const e = $(id), q = r(e); return document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) === e || e.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)); })}; })()''')
     for (w, h, land) in [(915, 412, True), (800, 360, True), (1024, 768, True), (768, 1024, False), (390, 844, False)]:
         for fall in (True, False):
             L = layout(w, h, fall); tag = f"{w}x{h} {'rain' if fall else 'hand'}"
             print(f"  {tag}: topbar {L['top']}px rows={L['rows']} kb {L['kb']}px fall {L['fall']}px share {L['share']:.0%}", flush=True)
-            check(f'{tag}: lyrics/chord above, not covered; keyboard on screen', L['boxOk'] and L['fits'] and L['line'] != '')
+            check(f'{tag}: chord line above keys (hand) / hidden (rain); keyboard on screen; controls tappable', L['boxOk'] and L['fits'] and L['tap'], L)
+            if fall: check(f'{tag}: rain starts at the top, under the bar', L['fallTop'] <= 1, L['fallTop'])
             if land:
                 check(f'{tag}: top bar is one row', L['rows'] == 1)
-                check(f'{tag}: keyboard + fall >= 65% of height', L['share'] >= .65, f"{L['share']:.0%}")
+                check(f'{tag}: keyboard + fall >= {"90" if fall else "65"}% of height', L['share'] >= (.9 if fall else .65), f"{L['share']:.0%}")
             pg.screenshot(path=os.path.join(os.environ.get('TEMP', '.'), f"nn_{w}x{h}_{'rain' if fall else 'hand'}.png"))
     # other modes still fine
     pg.evaluate("document.querySelector('.home').click()")

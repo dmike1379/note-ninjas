@@ -659,6 +659,8 @@ const RAINBOW = {C4:'#ff4f4f',D4:'#ff9a3d',E4:'#ffd93d',F4:'#5fe39a',G4:'#3fd0c9
 const PALETTE = ['#ff4f4f','#ff9a3d','#ffd93d','#8bd450','#5fe39a','#3fd0c9','#3fa7ff','#9b7bff','#ff6fb5','#a0522d','#ffffff','#7d8894'];
 const SKINS = {dojo:{name:'Dojo', sw:['#0d3b2e','#ff4f7b','#ffcc33']}, wood:{name:'Wood', sw:['#5a3a22','#e8b06a','#fbf6ec']}, party:{name:'Party', sw:['#1d1a4f','#ff4f7b','#5fe39a']}, paint:{name:'Paint Your Own', sw:Object.values(RAINBOW).slice(0,4)}};
 const LETTER = n => NAME[n] === 'high C' ? 'C' : NAME[n];
+/* anything that came from the room database goes on screen as plain text, never as code */
+const escH = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const INST = {piano:'Piano', flute:'Flute', trumpet:'Trumpet', guitar:'Guitar', violin:'Violin', cello:'Cello'};
 const ALL6 = ['piano','flute','trumpet','guitar','violin','cello'];
 const LADDERS = {
@@ -2341,7 +2343,7 @@ function netPad(S){
 }
 function paintNet(S){
   const r = room, me = net.uid, oppName = S.turn ? S.names[S.turn] : '';
-  const tag = u => S.game === 'bk' ? (NINJA.slice(0, S.bk.letters[u]) || '–') : S.scores[u];
+  const tag = u => escH(S.game === 'bk' ? (NINJA.slice(0, S.bk.letters[u]) || '–') : S.scores[u]);
   $('netTags').innerHTML = S.pl.map((u, k) => `<span class="tag${S.turn === u && S.round && S.phase !== 'end' ? ' turn' : ''}${S.out[u] ? ' out' : ''}" style="--pc:${SEATS[k][1]}">${SEATS[k][0]} ${tag(u)}${!hot && u === me ? ' (you)' : ''}${S.gone[u] ? ' (left)' : r.players[u] && r.players[u].off ? ' (away)' : ''}</span>`).join('');
   paintTurn(S);
   const myTurn = !S.turn || S.turn === me;
@@ -2375,7 +2377,7 @@ function paintNet(S){
       const cls = 'card' + (owner ? ' done' : up ? ' up' : '');
       if(el.className.replace(' turning','') !== cls){ el.className = cls + ' turning'; }
       el.style.setProperty('--pc', owner ? seatOf(r, owner)[1] : '');
-      el.innerHTML = owner ? (note === 'C5' ? 'Hi C' : LETTER(note)) : up ? '<svg viewBox="0 0 48 48"><use href="#wave"/></svg>' : '<svg viewBox="0 0 72 104"><use href="#cardback"/></svg>';
+      el.innerHTML = owner ? (note === 'C5' ? 'Hi C' : escH(LETTER(note))) : up ? '<svg viewBox="0 0 48 48"><use href="#wave"/></svg>' : '<svg viewBox="0 0 72 104"><use href="#cardback"/></svg>';
       el.disabled = !canAct || !!owner || up;
     });
   } else if(S.game === 'st') paintNetSt(S, canAct);
@@ -2446,7 +2448,7 @@ function paintNetSt(S, can){
     b.classList.toggle('next', S.phase === 'ask' && need.includes(m) && !(mine && stMine.got.has(m)));
   });
   const box = $('netNotes');
-  box.innerHTML = steps.map((x, i) => `<span class="stn${i < pos ? ' done' : i === pos ? ' now' : ''}"${i >= t.base && i < end ? ' style="box-shadow:inset 0 -4px 0 var(--pc)"' : ''}>${x.notes.map(n => n.label).join('·')}</span>`).join('');
+  box.innerHTML = steps.map((x, i) => `<span class="stn${i < pos ? ' done' : i === pos ? ' now' : ''}"${i >= t.base && i < end ? ' style="box-shadow:inset 0 -4px 0 var(--pc)"' : ''}>${escH(x.notes.map(n => n.label).join('·'))}</span>`).join('');
   const cur = box.children[Math.min(pos, steps.length - 1)];
   if(cur) box.scrollTo({left: cur.offsetLeft - box.clientWidth / 2 + cur.clientWidth / 2});
 }
@@ -2466,7 +2468,7 @@ function netEnd(S){
   const me = net.uid, w = S.res && S.res.win, host = isHost();
   const val = u => S.game === 'bk' ? (NINJA.slice(0, S.bk.letters[u]) || 'clean') : S.scores[u];
   const rank = S.pl.slice().sort((a, b) => (a === w ? -1 : b === w ? 1 : 0) || (S.game === 'bk' ? S.bk.letters[a] - S.bk.letters[b] : S.scores[b] - S.scores[a]));
-  overlay({title: !w ? 'Tie!' : !hot && w === me ? 'You win!' : `${S.names[w]} wins!`, big: `<span class="big sm">${rank.map(u => `${S.names[u]} ${val(u)}`).join('<br>')}</span>`,
+  overlay({title: !w ? 'Tie!' : !hot && w === me ? 'You win!' : `${S.names[w]} wins!`, big: `<span class="big sm">${rank.map(u => `${escH(S.names[u])} ${escH(val(u))}`).join('<br>')}</span>`,
     text: NET_GAMES[S.game] + (S.st ? ' · ' + S.st.name : ''),
     go: hot ? 'Play again' : host ? 'Back to the room' : 'OK',
     onGo: () => { if(hot){ const g = S.game, n = S.pl.length; leaveRoom(); startHot(g, n); } else if(host && roomCode){ H = null; net.set(`rooms/${roomCode}/in`, null); net.set(`rooms/${roomCode}/state`, {phase:'lobby'}); } },
@@ -2622,7 +2624,7 @@ function start(data){
   document.addEventListener('visibilitychange', () => { if(document.hidden){ stopMusic(); spPause(); } else { if(roomCode) wake(true); if(ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if(!$('picker').hidden) startMusic(); } });
   document.addEventListener('pointerdown', () => { if(ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); if(silentEl && silentEl.paused) silentEl.play().catch(() => {}); }, true);
   window.claude?.hot?.snapshot?.(() => ({save}));
-  if(location.search.includes('nntest')) window.__nn = {bk:() => [bkTaps.slice(), bkTaps.st], host:() => H, hot:() => hot, startHot, room:() => room, net:() => net, pq:() => pq, sm:() => sm, ed:() => ed, duel:() => duel, save:() => save, sp:() => sp, town:TOWN, townUrl, midiParse, spSeek, spGeom, spBarRect, spDraw, music:() => music.on};
+  if(location.search.includes('nntest')) window.__nn = {bk:() => [bkTaps.slice(), bkTaps.st], host:() => H, hot:() => hot, startHot, room:() => room, net:() => net, pq:() => pq, sm:() => sm, ed:() => ed, duel:() => duel, save:() => save, sp:() => sp, town:TOWN, townUrl, midiParse, spSeek, spGeom, spBarRect, spDraw, music:() => music.on, escH, netEnd, setNet: (n, r) => { net = n; room = r; }};
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
